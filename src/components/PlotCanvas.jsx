@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
-  DoorOpen,
   Move,
   Palette,
   Package,
@@ -11,8 +10,27 @@ import {
 } from 'lucide-react';
 import { CATALOG_BY_ID, CATALOG_ITEMS, getItemVariant } from '../data/catalog.js';
 import { useGameStore } from '../state/useGameStore.js';
-import AvatarSvg from './AvatarSvg.jsx';
-import ItemSpriteSvg, { CottageExteriorSvg } from './ItemSpriteSvg.jsx';
+import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+
+class SceneBoundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#F7E3C8] p-6 text-center text-sm font-bold text-[#6B4428]">
+          <span>The 3D view could not start (WebGL unavailable or failed to load).</span>
+          <span className="text-xs font-semibold opacity-70">{String(this.state.error?.message || this.state.error)}</span>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+import WorldScene from './three/WorldScene.jsx';
 
 const STATION_HINTS = {
   station_bookshelf: { label: 'Study Bookshelf (9 Modules)', action: 'bookshelf' },
@@ -88,11 +106,6 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
       ? activePlot.plotTier?.cottageSize || 6
       : activePlot.plotTier?.gardenSize || 12;
 
-  const tileSize = useMemo(() => {
-    if (activeZone === 'indoor') return gridSize === 6 ? 64 : 50;
-    return gridSize === 12 ? 38 : 30;
-  }, [activeZone, gridSize]);
-
   const currentPlaced = activePlot.placedItems?.[activeZone] || [];
   const currentPos = avatarPos[activeZone] || { x: 2, y: 3, facing: 'down' };
 
@@ -114,6 +127,7 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
 
   const [walkQueue, setWalkQueue] = useState([]);
   const pendingActionRef = useRef(null);
+  const azimuthRef = useRef(0.6);
   const [selectedPlacedId, setSelectedPlacedId] = useState(null);
   const [movingInstanceId, setMovingInstanceId] = useState(null);
   const [showSplash, setShowSplash] = useState(false);
@@ -215,24 +229,27 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
         return;
       }
 
+      // Screen-relative input (forward = away from the camera), snapped to the tile grid
+      let sx = 0;
+      let sy = 0;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') sy = 1;
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') sy = -1;
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') sx = -1;
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') sx = 1;
+      else return;
+
+      const az = azimuthRef.current;
+      const wx = -Math.sin(az) * sy + Math.cos(az) * sx;
+      const wz = -Math.cos(az) * sy - Math.sin(az) * sx;
       let dx = 0;
       let dy = 0;
+      if (Math.abs(wx) > Math.abs(wz)) dx = Math.sign(wx);
+      else dy = Math.sign(wz);
       let facing = currentPos.facing;
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        dy = -1;
-        facing = 'up';
-      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        dy = 1;
-        facing = 'down';
-      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        dx = -1;
-        facing = 'left';
-      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        dx = 1;
-        facing = 'right';
-      } else {
-        return;
-      }
+      if (dx > 0) facing = 'right';
+      else if (dx < 0) facing = 'left';
+      else if (dy > 0) facing = 'down';
+      else if (dy < 0) facing = 'up';
 
       e.preventDefault();
       setWalkQueue([]);
@@ -406,14 +423,45 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
     }));
   }, [isDecorating, visitState, activeZone, placedItems, inventory]);
 
-  const wallpaperStyle = getItemVariant(activePlot.equippedIndoor?.wallpaper || 'wall_cream', 0);
-  const flooringStyle = getItemVariant(activePlot.equippedIndoor?.flooring || 'floor_honey_oak', 0);
-
   const selectedPlacedObj = currentPlaced.find((p) => p.instanceId === selectedPlacedId);
   const selectedPlacedMeta = selectedPlacedObj ? CATALOG_BY_ID[selectedPlacedObj.itemId] : null;
   const selectedDecorMeta = selectedDecorItemId ? CATALOG_BY_ID[selectedDecorItemId] : null;
 
-  const gridPx = gridSize * tileSize;
+  // Ghost preview for Decorate mode (selected storage item, or the item being moved)
+  const movingPlaced = movingInstanceId ? currentPlaced.find((p) => p.instanceId === movingInstanceId) : null;
+  const ghostItem = movingPlaced
+    ? { itemId: movingPlaced.itemId, variantIndex: movingPlaced.variantIndex }
+    : selectedDecorItemId
+    ? { itemId: selectedDecorItemId, variantIndex: selectedDecorVariant }
+    : null;
+
+  const canPlaceAt = (x, y) => {
+    if (!ghostItem) return false;
+    if (
+      activeZone === 'garden' &&
+      x >= cottageFootprint.startX &&
+      x <= cottageFootprint.endX &&
+      y >= cottageFootprint.startY &&
+      y <= cottageFootprint.endY
+    ) {
+      return false;
+    }
+    const isFloorLayer = CATALOG_BY_ID[ghostItem.itemId]?.layer === 'floor';
+    return !currentPlaced.some(
+      (p) =>
+        p.instanceId !== movingInstanceId &&
+        p.x === x &&
+        p.y === y &&
+        (CATALOG_BY_ID[p.itemId]?.layer === 'floor') === isFloorLayer
+    );
+  };
+
+  const handleCottageClick = () => {
+    if (isDecorating && !visitState) return;
+    walkNearAndRun(cottageFootprint.doorEntry.x, cottageFootprint.doorEntry.y - 1, () =>
+      setActiveZone('indoor')
+    );
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col items-center px-3 pb-8 pt-4 sm:px-6">
@@ -574,239 +622,50 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
         </div>
       )}
 
-      {/* Main 2.5D Isometric-Bevel Viewport */}
-      <div className="isolate relative z-0 w-full overflow-x-auto pb-2">
-        <div className="mx-auto flex w-fit items-start gap-4">
-          <div
-            className={`isolate relative z-0 rounded-3xl p-4 shadow-[0_18px_40px_rgba(68,45,24,0.2)] transition-all ${
-              activeZone === 'indoor'
-                ? 'border-4 border-[#6B4428] bg-[#4D301D]'
-                : 'border-4 border-[#578852] bg-gradient-to-b from-[#A8D78F] to-[#84BD6E]'
-            }`}
-          >
-            {/* Indoor Architectural Back Wall */}
-            {activeZone === 'indoor' && (
-              <div
-                className="relative mb-0 overflow-hidden rounded-t-2xl border-b-4 border-[#6B4428]"
-                style={{
-                  width: `${gridPx}px`,
-                  height: '72px',
-                  backgroundColor: wallpaperStyle.primary,
-                  backgroundImage:
-                    activePlot.equippedIndoor?.wallpaper === 'wall_blueprint_grid'
-                      ? 'linear-gradient(rgba(91,142,201,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(91,142,201,0.22) 1px, transparent 1px)'
-                      : activePlot.equippedIndoor?.wallpaper === 'wall_sage_botanical'
-                      ? `linear-gradient(180deg, ${wallpaperStyle.primary} 0%, ${wallpaperStyle.primary} 62%, ${wallpaperStyle.secondary} 62%, ${wallpaperStyle.secondary} 100%)`
-                      : 'none',
-                  backgroundSize: '20px 20px',
-                }}
-              >
-                {/* Sunlit windows */}
-                <div className="flex h-full items-center justify-around px-8">
-                  <div className="h-11 w-16 rounded-lg border-4 border-[#7C5032] bg-gradient-to-b from-sky-200 to-emerald-100 shadow-inner">
-                    <div className="grid h-full w-full grid-cols-2 grid-rows-2">
-                      <div className="border-r border-b border-[#7C5032]/50" />
-                      <div className="border-b border-[#7C5032]/50" />
-                      <div className="border-r border-[#7C5032]/50" />
-                      <div />
-                    </div>
-                  </div>
-                  <div className="rounded-full border border-[#C6B194] bg-white/80 px-3 py-0.5 text-[11px] font-extrabold text-[#6B4428]">
-                    {activePlot.plotTier?.cottageSize || 6}×{activePlot.plotTier?.cottageSize || 6} Studio Cottage
-                  </div>
-                  <div className="h-11 w-16 rounded-lg border-4 border-[#7C5032] bg-gradient-to-b from-sky-200 to-emerald-100 shadow-inner">
-                    <div className="grid h-full w-full grid-cols-2 grid-rows-2">
-                      <div className="border-r border-b border-[#7C5032]/50" />
-                      <div className="border-b border-[#7C5032]/50" />
-                      <div className="border-r border-[#7C5032]/50" />
-                      <div />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+      {/* 3D low-poly diorama viewport (Three.js via react-three-fiber) */}
+      <div className="relative w-full overflow-hidden rounded-3xl border-4 border-[#6B4428] shadow-[0_18px_40px_rgba(68,45,24,0.25)]">
+        <div id="plot-grid" className="relative h-[min(68vh,640px)] min-h-[380px] w-full select-none">
+          <SceneBoundary>
+          <Suspense fallback={null}>
+            <WorldScene
+              zone={activeZone}
+              gridSize={gridSize}
+              plot={activePlot}
+              placed={currentPlaced}
+              pos={currentPos}
+              walking={walkQueue.length > 0}
+              footprint={cottageFootprint}
+              doorTile={indoorDoorTile}
+              canDecorate={isDecorating && !visitState}
+              ghostItem={ghostItem}
+              canPlaceAt={canPlaceAt}
+              movingInstanceId={movingInstanceId}
+              selectedPlacedId={selectedPlacedId}
+              adjacentStation={adjacentStation}
+              stationHints={STATION_HINTS}
+              azimuthRef={azimuthRef}
+              onTileClick={handleTileClick}
+              onItemClick={handleItemClick}
+              onCottageClick={handleCottageClick}
+              canClickCottage={!(isDecorating && !visitState)}
+            />
+          </Suspense>
+          </SceneBoundary>
 
-            {/* Tile Grid */}
-            <div
-              id="plot-grid"
-              className={`isolate relative z-0 select-none ${
-                activeZone === 'indoor' ? 'rounded-b-xl' : 'rounded-2xl'
-              } overflow-hidden border-2 border-black/15`}
-              style={{
-                width: `${gridPx}px`,
-                height: `${gridPx}px`,
-              }}
-            >
-              {/* Grid cells */}
-              <div
-                className="grid h-full w-full"
-                style={{
-                  gridTemplateColumns: `repeat(${gridSize}, ${tileSize}px)`,
-                  gridTemplateRows: `repeat(${gridSize}, ${tileSize}px)`,
-                }}
-              >
-                {Array.from({ length: gridSize * gridSize }).map((_, idx) => {
-                  const x = idx % gridSize;
-                  const y = Math.floor(idx / gridSize);
-                  const isAlt = (x + y) % 2 === 0;
-                  const isDoorMat =
-                    activeZone === 'indoor' && x === indoorDoorTile.x && y === indoorDoorTile.y;
-
-                  let bgColor;
-                  if (activeZone === 'indoor') {
-                    bgColor = isAlt ? flooringStyle.primary : flooringStyle.secondary;
-                  } else {
-                    bgColor = isAlt ? '#96CE7D' : '#89C46F';
-                  }
-
-                  return (
-                    <div
-                      key={`${x}-${y}`}
-                      onClick={() => handleTileClick(x, y)}
-                      className={`relative border border-black/[0.045] transition-colors ${
-                        isDecorating && !visitState
-                          ? 'cursor-crosshair hover:bg-amber-200/45'
-                          : 'cursor-pointer hover:brightness-[1.03]'
-                      }`}
-                      style={{ backgroundColor: bgColor }}
-                    >
-                      {isDoorMat && (
-                        <div className="flex h-full w-full flex-col items-center justify-center bg-[#C86D51]/85 text-[10px] font-extrabold text-white">
-                          <DoorOpen className="h-4 w-4" />
-                          <span>Garden</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Outdoor Cottage Exterior (4x3 footprint at north-center) */}
-              {activeZone === 'garden' && (
-                <button
-                  id="btn-garden-cottage-door"
-                  type="button"
-                  onClick={() => {
-                    if (isDecorating && !visitState) return;
-                    walkNearAndRun(
-                      cottageFootprint.doorEntry.x,
-                      cottageFootprint.doorEntry.y - 1,
-                      () => setActiveZone('indoor')
-                    );
-                  }}
-                  title="Click Cottage to step inside"
-                  className="group absolute z-20 cursor-pointer transition-transform hover:scale-[1.02]"
-                  style={{
-                    left: `${cottageFootprint.startX * tileSize}px`,
-                    top: `${cottageFootprint.startY * tileSize - 10}px`,
-                    width: `${tileSize * 4}px`,
-                    height: `${tileSize * 3 + 10}px`,
-                  }}
-                >
-                  <CottageExteriorSvg
-                    houseExterior={activePlot.houseExterior}
-                    className="h-full w-full drop-shadow-md"
-                  />
-                  {!isDecorating && (
-                    <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-[#2D2A26]/80 px-2 py-0.5 text-[10px] font-bold text-white opacity-0 transition group-hover:opacity-100">
-                      Enter Cottage
-                    </span>
-                  )}
-                </button>
-              )}
-
-              {/* Placed Floor & Object Items */}
-              {currentPlaced.map((placed) => {
-                const item = CATALOG_BY_ID[placed.itemId];
-                if (!item) return null;
-                const isFloor = item.layer === 'floor';
-                const isSelected = selectedPlacedId === placed.instanceId;
-                const isMoving = movingInstanceId === placed.instanceId;
-                const isStation = Boolean(STATION_HINTS[placed.itemId]);
-
-                return (
-                  <div
-                    key={placed.instanceId}
-                    onClick={(e) => handleItemClick(e, placed)}
-                    title={item.name}
-                    style={{
-                      left: `${placed.x * tileSize}px`,
-                      top: `${placed.y * tileSize}px`,
-                      width: `${tileSize}px`,
-                      height: `${tileSize}px`,
-                      zIndex: isFloor ? 5 : placed.y * 10 + 10,
-                    }}
-                    className={`group absolute flex items-center justify-center transition-transform ${
-                      isDecorating && !visitState
-                        ? 'cursor-pointer hover:scale-105'
-                        : isStation
-                        ? 'cursor-pointer hover:scale-105'
-                        : 'cursor-pointer'
-                    } ${
-                      isSelected
-                        ? 'rounded-xl ring-3 ring-amber-400 bg-amber-200/35'
-                        : isMoving
-                        ? 'rounded-xl ring-3 ring-sky-400 animate-pulse'
-                        : ''
-                    }`}
-                  >
-                    <ItemSpriteSvg
-                      itemId={placed.itemId}
-                      variantIndex={placed.variantIndex}
-                      size={Math.round(tileSize * (isFloor ? 0.94 : 0.92))}
-                    />
-                    {isStation && !isDecorating && !visitState && (
-                      <span className="pointer-events-none -top-3 left-1/2 z-30 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2D2A26] px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:block absolute">
-                        {item.name}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Walkable Chibi Avatar */}
-              <div
-                className="pointer-events-none absolute flex items-end justify-center transition-all duration-100"
-                style={{
-                  left: `${currentPos.x * tileSize - tileSize * 0.14}px`,
-                  top: `${currentPos.y * tileSize - tileSize * 0.34}px`,
-                  width: `${tileSize * 1.28}px`,
-                  height: `${tileSize * 1.28}px`,
-                  zIndex: currentPos.y * 10 + 14,
-                }}
-              >
-                <AvatarSvg
-                  avatar={activePlot.avatar}
-                  facing={currentPos.facing}
-                  isWalking={walkQueue.length > 0}
-                  size={Math.round(tileSize * 1.18)}
-                />
-              </div>
-
-              {/* Watering animation overlay in Visit Mode */}
-              {showSplash && (
-                <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-sky-200/20">
-                  <div className="animate-water-drop rounded-2xl border-2 border-sky-400 bg-white/95 px-4 py-2 text-sm font-extrabold text-sky-800 shadow-lg">
-                    💧 Watered Garden! +15 Coins
-                  </div>
-                </div>
-              )}
-            </div>
+          <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-extrabold text-[#6B4428] shadow">
+            {activeZone === 'indoor'
+              ? `${activePlot.plotTier?.cottageSize || 6}×${activePlot.plotTier?.cottageSize || 6} Studio Cottage`
+              : `${gridSize}×${gridSize} Garden Plot`}
+          </div>
+          <div className="pointer-events-none absolute bottom-3 right-3 hidden rounded-full bg-white/75 px-3 py-1 text-[10px] font-bold text-[#6B5D4D] shadow sm:block">
+            Drag to orbit • Scroll to zoom
           </div>
 
-          {/* Optional Outdoor Eco-Patio Add-on Annex */}
-          {activeZone === 'garden' && activePlot.plotTier?.ecoPatio && (
-            <div className="hidden w-36 flex-col items-center justify-between rounded-3xl border-4 border-[#8C5E3C] bg-gradient-to-b from-[#D7A97A] to-[#BC8855] p-3 text-center text-white shadow-xl lg:flex">
-              <div className="rounded-full bg-[#4A3221]/40 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider">
-                Eco-Patio Deck
-              </div>
-              <div className="my-4 space-y-3">
-                <ItemSpriteSvg itemId="garden_solar_lamp" size={44} className="mx-auto" />
-                <ItemSpriteSvg itemId="garden_bench" size={50} className="mx-auto" />
-                <ItemSpriteSvg itemId="furn_monstera" size={44} className="mx-auto" />
-              </div>
-              <div className="text-[11px] font-bold text-amber-50">
-                Solar Pergola & Rain Deck
+          {/* Watering animation overlay in Visit Mode */}
+          {showSplash && (
+            <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-sky-200/20">
+              <div className="animate-water-drop rounded-2xl border-2 border-sky-400 bg-white/95 px-4 py-2 text-sm font-extrabold text-sky-800 shadow-lg">
+                💧 Watered Garden! +15 Coins
               </div>
             </div>
           )}
