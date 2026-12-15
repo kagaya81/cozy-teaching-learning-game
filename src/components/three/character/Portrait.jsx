@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import CharacterModel from './CharacterModel.jsx';
 import { poseRig, useRig } from './rig.js';
 
 /*
-  Pictures of the 3D character for the interface. One small hidden renderer draws each picture
+  Pictures of the 3D character and props for the interface. One small hidden renderer draws each picture
   once and keeps it, so a shop page of outfits costs no more than a page of images.
 */
 
@@ -29,6 +30,7 @@ export const frameFor = (item) =>
 
 const pictures = new Map();
 const waiting = [];
+const wanted = new Map(); // how many pictures on screen need each key
 const listeners = new Set();
 const tell = () => listeners.forEach((fn) => fn());
 const subscribe = (fn) => {
@@ -68,8 +70,44 @@ export function Lights({ shadows = false }) {
 
 function aim(camera, [y, span], fov) {
   const d = span / 2 / Math.tan((fov * Math.PI) / 360);
+  camera.near = 0.5;
+  camera.far = 40;
+  camera.updateProjectionMatrix();
   camera.position.set(0, y + d * 0.09, d);
   camera.lookAt(0, y, 0);
+  camera.updateMatrixWorld();
+}
+
+// Looks at an object from a given turn and height, at the distance where it just fills the picture.
+function fit(camera, object, { turn = 0.5, tilt = 0.42, focus, margin = 1.1 }) {
+  object.updateWorldMatrix(true, true);
+  const box = focus
+    ? new THREE.Box3(new THREE.Vector3(...focus[0]), new THREE.Vector3(...focus[1]))
+    : new THREE.Box3().setFromObject(object, true);
+  if (box.isEmpty()) return;
+  const back = new THREE.Vector3(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt));
+  const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+  const up = back.clone().cross(right);
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(
+    (i) => new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)
+  );
+  const middle = (axis) => {
+    const along = corners.map((c) => c.dot(axis));
+    return (Math.min(...along) + Math.max(...along)) / 2;
+  };
+  const centre = right.clone().multiplyScalar(middle(right)).addScaledVector(up, middle(up)).addScaledVector(back, middle(back));
+  const slope = Math.tan((camera.fov * Math.PI) / 360) / margin;
+  const far = Math.max(
+    ...corners.map((c) => {
+      const p = c.clone().sub(centre);
+      return p.dot(back) + Math.max(Math.abs(p.dot(right)), Math.abs(p.dot(up))) / slope;
+    })
+  );
+  camera.near = Math.max(0.1, far - 40);
+  camera.far = far + 60;
+  camera.position.copy(centre).addScaledVector(back, far);
+  camera.lookAt(centre);
+  camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
 
@@ -78,6 +116,7 @@ function Shooter() {
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
   const [job, setJob] = useState(null);
+  const subject = useRef();
 
   useEffect(() => {
     const next = () => setJob((cur) => cur || waiting.shift() || null);
@@ -87,7 +126,8 @@ function Shooter() {
 
   useLayoutEffect(() => {
     if (!job) return undefined;
-    aim(camera, FRAMES[job.frame] || FRAMES.full, camera.fov);
+    if (job.fit) fit(camera, subject.current, job.fit);
+    else aim(camera, FRAMES[job.frame] || FRAMES.full, camera.fov);
     gl.render(scene, camera);
     pictures.set(job.key, gl.domElement.toDataURL('image/png'));
     const t = setTimeout(() => {
@@ -98,10 +138,41 @@ function Shooter() {
   }, [job, gl, scene, camera]);
 
   return job ? (
-    <group key={job.key} rotation={[0, (FRAMES[job.frame] || FRAMES.full)[2], 0]}>
-      <CharacterModel avatar={job.avatar} />
+    <group key={job.key} ref={subject} rotation={[0, job.fit ? 0 : (FRAMES[job.frame] || FRAMES.full)[2], 0]}>
+      {job.draw()}
     </group>
   ) : null;
+}
+
+// Address of a picture, or undefined while it is being drawn. `makeJob` gives { draw, frame | fit }.
+export function usePicture(key, makeJob) {
+  const src = useSyncExternalStore(subscribe, () => pictures.get(key));
+  const make = useRef(makeJob);
+  make.current = makeJob;
+  useEffect(() => {
+    if (pictures.has(key)) return undefined;
+    wanted.set(key, (wanted.get(key) || 0) + 1);
+    if (!waiting.some((j) => j.key === key)) {
+      waiting.push({ key, ...make.current() });
+      tell();
+    }
+    return () => {
+      // Nobody is looking any more: don't spend time drawing it.
+      const left = wanted.get(key) - 1;
+      wanted.set(key, left);
+      const at = waiting.findIndex((j) => j.key === key);
+      if (left < 1 && at >= 0) waiting.splice(at, 1);
+    };
+  }, [key]);
+  return src;
+}
+
+export function Picture({ src, size, className = '' }) {
+  return (
+    <span className={`block shrink-0 ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+      {src && <img src={src} alt="" width={size} height={size} draggable="false" className="block h-full w-full" />}
+    </span>
+  );
 }
 
 export class Quiet extends React.Component {
@@ -141,19 +212,8 @@ export default function AvatarPortrait({ avatar, previewOverride, frame = 'full'
   // Close-ups of the head leave out whatever is in the hand.
   const look = ['head', 'hat', 'glasses'].includes(frame) ? mergeLook(merged, { equipped: { handheld: null } }) : merged;
   const key = pictureKey(look, frame);
-  const src = useSyncExternalStore(subscribe, () => pictures.get(key));
-  const lookRef = useRef(look);
-  lookRef.current = look;
-  useEffect(() => {
-    if (pictures.has(key) || waiting.some((j) => j.key === key)) return;
-    waiting.push({ key, frame, avatar: lookRef.current });
-    tell();
-  }, [key, frame]);
-  return (
-    <span className={`block shrink-0 ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-      {src && <img src={src} alt="" width={size} height={size} draggable="false" className="block h-full w-full" />}
-    </span>
-  );
+  const src = usePicture(key, () => ({ frame, draw: () => <CharacterModel avatar={look} /> }));
+  return <Picture src={src} size={size} className={className} />;
 }
 
 /* ------------------------------ live character ----------------------------- */

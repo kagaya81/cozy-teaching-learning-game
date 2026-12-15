@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CATALOG_BY_ID, CATALOG_ITEMS, LOOKS, lookAvatar } from '../data/catalog.js';
 import { useGameStore } from '../state/useGameStore.js';
 import AvatarPortrait, { CharacterStage, frameFor, mergeLook } from './three/character/Portrait.jsx';
-import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import ItemPicture from './three/ItemPicture.jsx';
 import { Coins, Sheet, Swatches } from './ui.jsx';
 
 const SHOP_TABS = [
@@ -13,50 +13,6 @@ const SHOP_TABS = [
 ];
 
 const SURFACES = ['wallpaper', 'flooring', 'roof', 'walls', 'door', 'mailbox'];
-
-/* Picture for things with no sprite: wall and floor samples, house parts, and plot extensions. */
-function PartPicture({ item, variantIndex }) {
-  const v = item.variants?.[variantIndex] || item.variants?.[0] || {};
-  if (item.subCategory === 'wallpaper' || item.subCategory === 'flooring') {
-    return (
-      <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
-        <rect x="6" y="8" width="52" height="34" fill={item.subCategory === 'wallpaper' ? v.primary : '#F4F8F8'} />
-        <rect x="6" y="30" width="52" height="12" fill={item.subCategory === 'wallpaper' ? v.secondary : '#F4F8F8'} opacity="0.5" />
-        <path d="M6 42h52l5 14H1z" fill={item.subCategory === 'flooring' ? v.primary : '#C9D8D8'} />
-        {item.subCategory === 'flooring' && <path d="M19 42l-4 14M32 42v14M45 42l4 14M3 49h58" stroke={v.secondary} strokeWidth="1.5" />}
-      </svg>
-    );
-  }
-  if (item.subCategory === 'expansion') {
-    return (
-      <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
-        <rect x="8" y="8" width="48" height="48" rx="4" fill="#BFE3C2" stroke="#2B7F4B" strokeWidth="2" strokeDasharray="5 4" />
-        <rect x="8" y="26" width="30" height="30" rx="3" fill="#5FAF6D" />
-        <path d="M42 22l8-8m0 0h-7m7 0v7" stroke="#143C46" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (item.subCategory === 'mailbox') {
-    return (
-      <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
-        <rect x="29" y="34" width="6" height="24" fill="#8C5E3C" />
-        <path d="M14 38V24a10 10 0 0 1 10-10h16a10 10 0 0 1 10 10v14z" fill={v.primary} />
-        <path d="M14 38V24a8 8 0 0 1 16 0v14z" fill={v.secondary} />
-      </svg>
-    );
-  }
-  const part = (key, rest) => (item.subCategory === key ? v.primary : rest);
-  return (
-    <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
-      <rect x="12" y="28" width="40" height="28" fill={part('walls', '#DCE8E8')} />
-      {item.subCategory === 'walls' && <path d="M12 36h40M12 44h40M12 51h40" stroke={v.secondary} strokeWidth="1.5" />}
-      <path d="M5 30 32 8l27 22z" fill={part('roof', '#B5C9CB')} />
-      {item.subCategory === 'roof' && <path d="M17 27 32 15l15 12" fill="none" stroke={v.secondary} strokeWidth="3" />}
-      <path d="M25 56V42a7 7 0 0 1 14 0v14z" fill={part('door', '#93ADB1')} />
-      {item.subCategory === 'door' && <circle cx="35.5" cy="48" r="1.6" fill={v.secondary} />}
-    </svg>
-  );
-}
 
 const OUTFIT_SLOTS = [
   { id: 'all', label: 'All' },
@@ -162,6 +118,8 @@ export default function ShopDrawer() {
           },
         }
       : null;
+
+  const home = { houseExterior, equippedIndoor };
 
   const tryOn = (item, idx) => {
     setVariantMap((prev) => ({ ...prev, [item.id]: idx }));
@@ -333,14 +291,15 @@ export default function ShopDrawer() {
                           equippedVariants: { [item.id]: vIdx },
                         }}
                       />
-                    ) : item.zone ? (
-                      <ItemSpriteSvg itemId={item.id} variantIndex={vIdx} size={92} />
                     ) : (
-                      <PartPicture item={item} variantIndex={vIdx} />
+                      <ItemPicture itemId={item.id} variantIndex={vIdx} size={124} home={home} />
                     )}
                     {ownedCount > 0 && !isSingle && (
                       <span className="absolute right-2 top-2 rounded-full bg-white px-2.5 font-display text-[15px] font-semibold">
-                        You have {ownedCount}
+                        <span className="max-sm:hidden">You have {ownedCount}</span>
+                        <span className="sm:hidden" aria-label={`You have ${ownedCount}`}>
+                          ×{ownedCount}
+                        </span>
                       </span>
                     )}
                   </button>

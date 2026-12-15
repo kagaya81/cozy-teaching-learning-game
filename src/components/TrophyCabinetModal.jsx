@@ -2,7 +2,7 @@ import React from 'react';
 import { CATALOG_BY_ID } from '../data/catalog.js';
 import { TROPHIES, TROPHY_TIERS, getTrophyProgress } from '../data/trophies.js';
 import { useGameStore } from '../state/useGameStore.js';
-import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import ItemPicture from './three/ItemPicture.jsx';
 import { Coins, Sheet } from './ui.jsx';
 
 const METAL = {
@@ -82,9 +82,9 @@ export default function TrophyCabinetModal() {
                       {reward && (
                         <span
                           title={reward.name}
-                          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-mist ${isWon ? '' : 'opacity-55'}`}
+                          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-mist ${isWon ? '' : 'opacity-80'}`}
                         >
-                          <ItemSpriteSvg itemId={reward.id} size={44} />
+                          <ItemPicture itemId={reward.id} size={52} />
                           <span className="sr-only">Comes with {reward.name}</span>
                         </span>
                       )}

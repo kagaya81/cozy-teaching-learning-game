@@ -1,5 +1,3 @@
-# Pass 2 Asset Drop-In Directory
+# Assets
 
-Pass 1 renders crisp, zero-missing-asset SVG & 2.5D Canvas visuals directly from `src/components/AvatarSvg.jsx` and `src/components/ItemSpriteSvg.jsx`.
-
-For Pass 2 transparent PNG sprites, drop files matching item IDs (e.g., `hat_hardhat.png`, `station_bookshelf.png`, `garden_frangipani.png`) into this directory (`public/assets/`) and wire optional `spriteUrl` overrides in `src/data/catalog.js`.
+The favicon lives here. Everything else in the game is drawn in code: 3D models are in `src/components/three/`, and shop, wardrobe, trophy and reward pictures are rendered from those models by `Portrait.jsx` and `ItemPicture.jsx`.

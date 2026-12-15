@@ -327,7 +327,7 @@ function Picket({ g }) {
   );
 }
 
-const CottageExterior = React.memo(function CottageExterior({ g, footprint, ext, onClick, canClick }) {
+export const CottageExterior = React.memo(function CottageExterior({ g, footprint, ext, onClick, canClick, mailboxOnly = false }) {
   const roof = getItemVariant(ext?.roof || 'roof_terracotta', 0);
   const walls = getItemVariant(ext?.walls || 'walls_cedar', 0);
   const door = getItemVariant(ext?.door || 'door_oak', 0);
@@ -363,6 +363,7 @@ const CottageExterior = React.memo(function CottageExterior({ g, footprint, ext,
   return (
     <group position={[cx, 0, cz]}>
       <group
+        visible={!mailboxOnly}
         onClick={(e) => {
           if (e.delta > 5) return;
           e.stopPropagation();
@@ -479,7 +480,7 @@ function ChimneySmoke({ position }) {
     <NoRay position={position}>
       <group ref={ref}>
         {[0, 1, 2, 3].map((i) => (
-          <mesh key={i}>
+          <mesh key={i} scale={0.001}>
             <sphereGeometry args={[1, 10, 8]} />
             <meshBasicMaterial color="#FFFFFF" transparent depthWrite={false} />
           </mesh>
@@ -591,7 +592,52 @@ const GardenGround = React.memo(function GardenGround({ g, ecoPatio }) {
   );
 });
 
-const EcoPatio = React.memo(function EcoPatio({ g }) {
+/* Small rooms and lawns for shop pictures. */
+export function RoomSample({ g = 3, wallpaper = 'wall_cream', flooring = 'floor_honey_oak', windows = [] }) {
+  const half = g / 2;
+  const wp = getItemVariant(wallpaper, 0);
+  const fl = getItemVariant(flooring, 0);
+  const wall = useMemo(() => makeWallTexture(wallpaper, wp.primary, wp.secondary, g), [wallpaper, wp.primary, wp.secondary, g]);
+  const floor = useMemo(() => makeFloorSheet(flooring, fl.primary, fl.secondary, g), [flooring, fl.primary, fl.secondary, g]);
+  return (
+    <group>
+      <Box p={[0, -0.2, 0]} s={[g + 0.5, 0.3, g + 0.5]} c="#7C5032" />
+      <mesh position={[0, -0.04, 0]}>
+        <boxGeometry args={[g, 0.1, g]} />
+        <meshStandardMaterial map={floor} roughness={0.75} />
+      </mesh>
+      <mesh position={[0, WALL_H / 2, -half - 0.12]}>
+        <boxGeometry args={[g + 0.5, WALL_H, 0.25]} />
+        <meshStandardMaterial map={wall} roughness={0.9} />
+      </mesh>
+      <mesh position={[-half - 0.12, WALL_H / 2, 0]}>
+        <boxGeometry args={[0.25, WALL_H, g + 0.5]} />
+        <meshStandardMaterial map={wall} roughness={0.9} />
+      </mesh>
+      <Box p={[0, WALL_H + 0.04, -half - 0.12]} s={[g + 0.6, 0.09, 0.33]} c="#8C5E3C" />
+      <Box p={[-half - 0.12, WALL_H + 0.04, 0]} s={[0.33, 0.09, g + 0.6]} c="#8C5E3C" />
+      {windows.map((x) => (
+        <Window key={x} position={[x + 0.5 - half, 1.6, -half + 0.01]} />
+      ))}
+    </group>
+  );
+}
+
+export function LawnSample({ g }) {
+  const grass = useMemo(() => makeGrassSheet(g), [g]);
+  return (
+    <group>
+      <Box p={[0, -0.45, 0]} s={[g + 1, 0.7, g + 1]} c="#B98655" />
+      <mesh position={[0, -0.045, 0]}>
+        <boxGeometry args={[g + 1, 0.1, g + 1]} />
+        <meshStandardMaterial map={grass} roughness={1} />
+      </mesh>
+      <Picket g={g} />
+    </group>
+  );
+}
+
+export const EcoPatio = React.memo(function EcoPatio({ g }) {
   const x = g / 2 + 1.2;
   return (
     <group position={[x, 0, 0.1 * g]}>

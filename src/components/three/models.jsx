@@ -296,9 +296,12 @@ function AcSplit({ p, s }) {
 function Poster({ p, s }) {
   return (
     <group position={[0, 1.4, -0.46]}>
-      <Box s={[0.7, 0.9, 0.04]} c="#8C5E3C" />
-      <Box p={[0, 0, 0.025]} s={[0.6, 0.8, 0.02]} c={p || '#7BC47F'} />
-      <Ball p={[0, 0.08, 0.04]} r={0.18} s={[1, 1, 0.2]} c={s || '#FAF6EE'} />
+      <Box s={[0.7, 0.9, 0.04]} c={p} />
+      <Box p={[0, 0, 0.025]} s={[0.58, 0.78, 0.02]} c="#F6F3E6" />
+      <Ball p={[0, 0.1, 0.035]} r={0.17} s={[1, 1, 0.15]} c={s} />
+      {[-0.17, -0.23, -0.29].map((y, i) => (
+        <Box key={y} p={[0, y, 0.037]} s={[0.38 - i * 0.08, 0.025, 0.01]} c={i ? '#B9C9BE' : s} shadow={false} />
+      ))}
     </group>
   );
 }
@@ -582,11 +585,14 @@ function Tree({ p, s, scale = 1, kind = 0, trunk = '#8C5E3C' }) {
 function Frangipani({ p, s }) {
   return (
     <group>
-      <Tree p="#79B66B" s="#5FA25A" scale={0.85} />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <Ball key={i} p={[Math.cos(i * 1.3) * 0.45, 1.05 + (i % 3) * 0.12, Math.sin(i * 1.3) * 0.45]} r={0.09} c={p || '#FAF6EE'} />
-      ))}
-      <Ball p={[0.1, 1.5, 0.05]} r={0.07} c={s || '#FDE68A'} />
+      <Tree p={p} s={p} scale={0.85} />
+      {/* Blossoms all over the crown */}
+      {Array.from({ length: 13 }, (_, i) => {
+        const y = 1 - ((i + 0.5) / 13) * 1.5;
+        const r = Math.sqrt(1 - y * y);
+        const a = i * 2.4;
+        return <Ball key={i} p={[Math.cos(a) * r * 0.46, 0.97 + y * 0.47, Math.sin(a) * r * 0.46]} r={0.075} s={[1, 0.8, 1]} c={s} />;
+      })}
     </group>
   );
 }
@@ -786,7 +792,7 @@ function StaticModel({ itemId, variantIndex }) {
     case 'garden_wood_deck':
       return <WoodDeck p={p} s={s} />;
     case 'garden_sapling':
-      return <Tree p="#79B66B" s="#5FA25A" scale={0.95} />;
+      return <Tree p={p} s={p} trunk={s} scale={0.95} />;
     case 'garden_frangipani':
       return <Frangipani p={p} s={s} />;
     case 'garden_flowerbed':

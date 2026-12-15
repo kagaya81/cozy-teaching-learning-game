@@ -234,8 +234,8 @@ export const CATALOG_ITEMS = [
     price: 70,
     description: 'Wide-brimmed woven sun hat for tropical garden surveys.',
     variants: [
-      { name: 'Wheat & Sage', primary: '#E8CC8C', secondary: '#5E8C61' },
-      { name: 'Wheat & Navy', primary: '#E8CC8C', secondary: '#35496B' },
+      { name: 'Wheat & Sage', primary: '#E8CC8C', secondary: '#5E8C61', swatch: '#5E8C61' },
+      { name: 'Wheat & Navy', primary: '#E8CC8C', secondary: '#35496B', swatch: '#35496B' },
     ],
   },
 
@@ -843,9 +843,9 @@ export const CATALOG_ITEMS = [
     price: 75,
     description: 'Lush biophilic indoor plant improving perceived air freshness.',
     variants: [
-      { name: 'Terracotta Pot', primary: '#4A8C57', secondary: '#C86D51' },
-      { name: 'Cream Ceramic', primary: '#4A8C57', secondary: '#EFE7DA' },
-      { name: 'Sage Ceramic', primary: '#4A8C57', secondary: '#83A886' },
+      { name: 'Terracotta Pot', primary: '#4A8C57', secondary: '#C86D51', swatch: '#C86D51' },
+      { name: 'Cream Ceramic', primary: '#4A8C57', secondary: '#EFE7DA', swatch: '#EFE7DA' },
+      { name: 'Sage Ceramic', primary: '#4A8C57', secondary: '#83A886', swatch: '#83A886' },
     ],
   },
   {
@@ -858,8 +858,8 @@ export const CATALOG_ITEMS = [
     price: 90,
     description: '2700K warm-white studio reading lamp.',
     variants: [
-      { name: 'Brass & Linen', primary: '#FDE68A', secondary: '#B7893A' },
-      { name: 'Sage & Oak', primary: '#FDE68A', secondary: '#658F6A' },
+      { name: 'Brass & Linen', primary: '#FDE68A', secondary: '#B7893A', swatch: '#B7893A' },
+      { name: 'Sage & Oak', primary: '#FDE68A', secondary: '#658F6A', swatch: '#658F6A' },
     ],
   },
   {
@@ -1062,8 +1062,8 @@ export const CATALOG_ITEMS = [
     price: 110,
     description: 'Tropical flowering tree prized in Singapore green estates.',
     variants: [
-      { name: 'Cream Blossom', primary: '#5CA65F', secondary: '#FEF3C7' },
-      { name: 'Pink Plumeria', primary: '#5CA65F', secondary: '#F9A8D4' },
+      { name: 'Cream Blossom', primary: '#5CA65F', secondary: '#FEF3C7', swatch: '#FEF3C7' },
+      { name: 'Pink Plumeria', primary: '#5CA65F', secondary: '#F9A8D4', swatch: '#F9A8D4' },
     ],
   },
   {

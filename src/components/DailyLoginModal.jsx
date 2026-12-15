@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import { DAILY_REWARDS } from '../data/dailyRewards.js';
 import { useGameStore } from '../state/useGameStore.js';
-import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import ItemPicture from './three/ItemPicture.jsx';
 import { Coin, Coins, Sheet } from './ui.jsx';
 
 export default function DailyLoginModal() {
@@ -60,7 +60,7 @@ export default function DailyLoginModal() {
             return (
               <li key={item.day} className="flex flex-col items-center text-center">
                 <span className="mb-1.5 flex h-12 items-end">
-                  {item.day === 7 ? <ItemSpriteSvg itemId="special_mystery_planter" size={44} /> : <Coin className="h-6 w-6 sm:h-8 sm:w-8" />}
+                  {item.day === 7 ? <ItemPicture itemId="special_mystery_planter" size={50} /> : <Coin className="h-6 w-6 sm:h-8 sm:w-8" />}
                 </span>
                 <span
                   className={`flex w-full flex-col items-center justify-between rounded-t-xl pb-2 pt-2.5 ${

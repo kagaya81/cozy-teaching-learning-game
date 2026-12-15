@@ -218,3 +218,4 @@ All balance numbers live in `src/data/dailyJobs.js`.
 - The 3D model is in `src/components/three/character/`. `geo.js` has the head and body surfaces, `Head.jsx` the face and hair, `Clothes.jsx` the garments, `Gear.jsx` hats, glasses, bags and tools, and `rig.js` the movement.
 - To add an item: add it to the catalog, then add a `case` for its id in `Clothes.jsx` or `Gear.jsx`. Its shop and wardrobe pictures are drawn from the model automatically by `Portrait.jsx`.
 - **Camera:** both rooms open looking straight on. `CameraRig` in `WorldScene.jsx` sets the angle (`az`), tilt (`polar`) and distance (`dist`). Players can still drag to turn.
+- **Item pictures:** `ItemPicture.jsx` draws each prop from the model that gets placed, in the chosen colour. A new prop only needs its model in `models.jsx`; the picture frames itself. Add it to `VIEWS` only if it looks better from another side.

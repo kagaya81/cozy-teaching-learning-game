@@ -109,7 +109,7 @@ export function Swatches({ variants, value, onPick, size = 'h-8 w-8' }) {
           aria-pressed={value === i}
           onClick={() => onPick(i)}
           className={`${size} rounded-full border-[3px] ${value === i ? 'border-ink' : 'border-white ring-1 ring-line'}`}
-          style={{ backgroundColor: v.primary }}
+          style={{ backgroundColor: v.swatch || v.primary }}
         />
       ))}
     </div>

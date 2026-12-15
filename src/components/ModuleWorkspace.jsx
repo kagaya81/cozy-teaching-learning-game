@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 import { MODULES_BY_CODE } from '../data/modules/index.js';
 import { useGameStore } from '../state/useGameStore.js';
-import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import ItemPicture from './three/ItemPicture.jsx';
 import { Coins, MathText, Sheet, bookColor } from './ui.jsx';
 
 export default function ModuleWorkspace() {
@@ -156,7 +156,7 @@ export default function ModuleWorkspace() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2 text-sm leading-tight text-ink-soft max-md:hidden">
-          <ItemSpriteSvg itemId={mod.masteryItemId} size={40} />
+          <ItemPicture itemId={mod.masteryItemId} size={52} />
           <span className="max-w-44">
             {isMastered ? 'You won the ' : 'Finish all to win the '}
             {mod.masteryItemName}

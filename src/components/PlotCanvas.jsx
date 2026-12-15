@@ -7,7 +7,7 @@ import { play } from '../utils/sfx.js';
 import { cottageTiles, isTaken } from '../utils/spots.js';
 import { ZoneSwitch } from './TopHud.jsx';
 import { Swatches } from './ui.jsx';
-import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import ItemPicture from './three/ItemPicture.jsx';
 
 class SceneBoundary extends React.Component {
   state = { error: null };
@@ -693,7 +693,9 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
                   <button type="button" onClick={() => cyclePlacedItemVariant(activeZone, selectedPlacedObj.instanceId)} className="btn btn-quiet">
                     <span
                       className="h-5 w-5 rounded-full border-2 border-white"
-                      style={{ backgroundColor: selectedPlacedMeta.variants[selectedPlacedObj.variantIndex || 0]?.primary }}
+                      style={{ backgroundColor:
+                          selectedPlacedMeta.variants[selectedPlacedObj.variantIndex || 0]?.swatch ||
+                          selectedPlacedMeta.variants[selectedPlacedObj.variantIndex || 0]?.primary }}
                     />
                     Change colour
                   </button>
@@ -723,7 +725,7 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
                         }}
                         className="choice relative flex w-28 shrink-0 flex-col items-center p-2 !text-center"
                       >
-                        <ItemSpriteSvg itemId={item.id} variantIndex={active ? selectedDecorVariant : 0} size={48} />
+                        <ItemPicture itemId={item.id} variantIndex={active ? selectedDecorVariant : 0} size={68} />
                         <span className="mt-1 line-clamp-2 text-sm leading-tight">{item.name}</span>
                         {item.remaining > 1 && (
                           <span className="absolute right-1.5 top-1 font-display text-sm font-bold">×{item.remaining}</span>
