@@ -7,6 +7,7 @@ import { GROWTH_MAX, growthOf, isPlant } from '../../data/dailyJobs.js';
 import { getLocalDateKey } from '../../state/useGameStore.js';
 import Avatar3D from './Avatar3D.jsx';
 import Label3D from './Label3D.jsx';
+import HostCharacter from './HostCharacter.jsx';
 import ItemModel, { Ball, Box, Cone, Cyl, GhostCtx, M, NoRay, Tree } from './models.jsx';
 import SiteBot3D from './SiteBot3D.jsx';
 import Surroundings, { Backdrop, seeded } from './Surroundings.jsx';
@@ -770,6 +771,8 @@ function Scene(props) {
     nearby,
     stationHints,
     bot,
+    host,
+    avatar,
     plantFx,
     canTend,
     greet,
@@ -928,6 +931,24 @@ function Scene(props) {
         </GhostCtx.Provider>
       )}
 
+      {host && (
+        <group
+          onClick={(e) => {
+            if (e.delta > 5) return;
+            e.stopPropagation();
+            host.onClick();
+          }}
+        >
+          <HostCharacter
+            avatar={plot.avatar}
+            name={host.name}
+            position={[host.x + 0.5 - half, 0, host.y + 0.5 - half]}
+            visitor={visualPos}
+            near={nearby?.kind === 'host'}
+          />
+        </group>
+      )}
+
       {bot && (
         <group
           onClick={(e) => {
@@ -947,7 +968,7 @@ function Scene(props) {
 
       <Avatar3D
         key={`${zone}-${g}`}
-        avatar={plot.avatar}
+        avatar={avatar}
         zone={zone}
         gridSize={g}
         walking={walking}

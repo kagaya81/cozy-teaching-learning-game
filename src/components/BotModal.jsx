@@ -1,26 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Droplet, XCircle } from 'lucide-react';
 import { BOT_COINS, BOT_DAILY_QUESTIONS, pickBotQuestion } from '../data/dailyJobs.js';
 import { getLocalDateKey, useGameStore } from '../state/useGameStore.js';
 import { play } from '../utils/sfx.js';
-import { Coins, MathText, Sheet } from './ui.jsx';
-
-function shuffled(options) {
-  const list = options.map((text, index) => ({ text, index }));
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
-}
+import QuizCard, { QuizReward, withChoices } from './QuizCard.jsx';
+import { Sheet } from './ui.jsx';
 
 function nextQuestion() {
   const state = useGameStore.getState();
   const today = getLocalDateKey();
   const asked = state.bot?.date === today ? state.bot.askedToday.length : 0;
   if (asked >= BOT_DAILY_QUESTIONS) return null;
-  const q = pickBotQuestion(state);
-  return q && { ...q, choices: shuffled(q.options) };
+  return withChoices(pickBotQuestion(state));
 }
 
 export default function BotModal() {
@@ -71,65 +61,29 @@ function BotDialog() {
     >
       {question && (
         <div className="overflow-y-auto px-5 pb-6 pt-2 sm:px-7 sm:pb-7">
-          <p className="text-ink-soft">
-            From {question.moduleCode}, {question.moduleTitle}
-          </p>
-          <p className="q mt-1 text-xl font-semibold leading-snug">
-            <MathText>{question.question}</MathText>
-          </p>
-          <div className="mt-4 grid gap-2">
-            {question.choices.map(({ text, index }) => {
-              const isAnswer = answered && index === question.correctIndex;
-              const isWrongPick = answered && index === picked && !correct;
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  data-choice={index}
-                  disabled={answered}
-                  onClick={() => choose(index)}
-                  className={`choice flex min-h-12 items-center gap-3 px-4 py-2.5 text-[17px] leading-snug ${
-                    isAnswer ? '!border-leaf !bg-leaf-pale' : isWrongPick ? '!border-coral !bg-coral-pale' : ''
-                  }`}
-                >
-                  <span className="flex-1">
-                    <MathText>{text}</MathText>
-                  </span>
-                  {isAnswer && <CheckCircle2 className="h-6 w-6 shrink-0 fill-leaf text-white" aria-label="Right answer" />}
-                  {isWrongPick && <XCircle className="h-6 w-6 shrink-0 fill-coral text-white" aria-label="Your answer, not right" />}
-                </button>
-              );
-            })}
-          </div>
+          <QuizCard question={question} picked={picked} onPick={choose} />
           {!answered ? (
-            <p className="mt-4 flex flex-wrap items-center gap-1 text-ink-soft">
-              Get it right for <Coins n={BOT_COINS} /> and <Droplet className="h-5 w-5 fill-[#36A9E1] text-[#1B7FB3]" aria-hidden="true" /> 1 water.
-            </p>
+            <QuizReward coins={BOT_COINS} />
           ) : (
-            <>
-              <p className="mt-4 text-[17px] leading-relaxed">
-                <MathText>{question.explanation}</MathText>
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button
-                  id="btn-bot-next"
-                  type="button"
-                  onClick={() => {
-                    const q = nextQuestion();
-                    if (!q) return closeModal();
-                    setQuestion(q);
-                    setPicked(null);
-                    return undefined;
-                  }}
-                  className="btn btn-go"
-                >
-                  {asked >= BOT_DAILY_QUESTIONS ? 'Done for today' : 'Next question'}
-                </button>
-                <button type="button" onClick={() => openModal('module', { moduleCode: question.moduleCode })} className="btn btn-quiet">
-                  Open the {question.moduleCode} book
-                </button>
-              </div>
-            </>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                id="btn-bot-next"
+                type="button"
+                onClick={() => {
+                  const q = nextQuestion();
+                  if (!q) return closeModal();
+                  setQuestion(q);
+                  setPicked(null);
+                  return undefined;
+                }}
+                className="btn btn-go"
+              >
+                {asked >= BOT_DAILY_QUESTIONS ? 'Done for today' : 'Next question'}
+              </button>
+              <button type="button" onClick={() => openModal('module', { moduleCode: question.moduleCode })} className="btn btn-quiet">
+                Open the {question.moduleCode} book
+              </button>
+            </div>
           )}
         </div>
       )}

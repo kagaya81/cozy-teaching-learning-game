@@ -1,5 +1,10 @@
 import LZString from 'lz-string';
 
+export const NOTE_MAX = 80;
+
+// Links can be edited by anyone, so text from them is always cut to one short plain line.
+const plainText = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
 export function buildVisitSnapshot(state) {
   return {
     v: 1,
@@ -12,6 +17,7 @@ export function buildVisitSnapshot(state) {
     avatar: state.avatar,
     placedItems: state.placedItems,
     unlockedTrophies: Object.keys(state.unlockedTrophies || {}),
+    note: plainText(state.visitNote, NOTE_MAX),
     exportedAt: new Date().toISOString(),
   };
 }
@@ -46,7 +52,8 @@ export function decodeVisitSnapshot(rawInput) {
     return {
       v: parsed.v || 1,
       plotId: parsed.plotId || 'classmate-plot',
-      studentName: parsed.studentName || 'Classmate',
+      studentName: plainText(parsed.studentName, 32) || 'Classmate',
+      note: plainText(parsed.note, NOTE_MAX),
       loginStreak: parsed.loginStreak || 1,
       plotTier: parsed.plotTier || { cottageSize: 6, gardenSize: 12, ecoPatio: false },
       houseExterior: parsed.houseExterior || {
@@ -91,6 +98,7 @@ export const SAMPLE_CLASSMATE_SNAPSHOT = {
   v: 1,
   plotId: 'maya-green-studio-01',
   studentName: 'Maya (Green Mark Studio)',
+  note: 'Welcome! Have you seen my green roof? It keeps the cottage cool all day.',
   loginStreak: 7,
   plotTier: { cottageSize: 8, gardenSize: 16, ecoPatio: true },
   houseExterior: {

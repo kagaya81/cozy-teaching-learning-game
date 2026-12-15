@@ -26,12 +26,12 @@ export function isTaken(zone, plot, x, y) {
   The free tile closest to where the student should stand. Every plot can have a different size
   and layout, so a position from one place must never be carried into another unchecked.
 */
-export function safeSpot(zone, plot, wanted) {
+export function safeSpot(zone, plot, wanted, avoid = []) {
   const size = plotSize(zone, plot);
   let best = null;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      if (isTaken(zone, plot, x, y)) continue;
+      if (isTaken(zone, plot, x, y) || avoid.some((a) => a.x === x && a.y === y)) continue;
       const far = Math.abs(x - wanted.x) + Math.abs(y - wanted.y);
       if (!best || far < best.far) best = { x, y, far };
     }
@@ -44,3 +44,22 @@ export const arrivalSpots = (plot) => ({
   indoor: safeSpot('indoor', plot, { x: 2, y: 3 }),
   garden: safeSpot('garden', plot, { x: Math.floor(plotSize('garden', plot) / 2) - 1, y: 4 }),
 });
+
+// Where a friend stands to welcome visitors: near the arrival spot, in clear view, and never in
+// a doorway.
+export function hostSpot(zone, plot) {
+  const size = plotSize(zone, plot);
+  const mid = Math.floor(size / 2);
+  const door = cottageTiles(size).doorEntry;
+  const keepClear = [
+    arrivalSpots(plot)[zone],
+    ...(zone === 'indoor' ? [{ x: mid - 1, y: size - 1 }] : [door, { x: door.x + 1, y: door.y }]),
+  ];
+  const wanted = zone === 'indoor' ? { x: mid + 1, y: mid } : { x: mid + 1, y: 5 };
+  const behindThings = (plot.placedItems?.[zone] || [])
+    .filter((p) => isTaken(zone, plot, p.x, p.y))
+    .map((p) => ({ x: p.x, y: p.y - 1 }));
+  const spot = safeSpot(zone, plot, wanted, [...keepClear, ...behindThings]);
+  // A very crowded plot may have no clear view left.
+  return isTaken(zone, plot, spot.x, spot.y) ? safeSpot(zone, plot, wanted, keepClear) : spot;
+}

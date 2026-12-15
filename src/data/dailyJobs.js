@@ -8,6 +8,8 @@ export const GROWTH_MAX = 3;
 export const GROWTH_COINS = { step: 5, bloom: 30, tend: 5 };
 export const BOT_DAILY_QUESTIONS = 3;
 export const BOT_COINS = 15;
+export const FRIEND_COINS = 15;
+export const FRIEND_DAILY_QUESTIONS = 2; // one per friend, two friends a day
 export const JOB_COINS = 20;
 export const JOB_BONUS = 40;
 
@@ -73,3 +75,10 @@ export function pickBotQuestion(state) {
 }
 
 export const isPlant = (itemId) => GROWING_ITEMS.has(itemId) && Boolean(CATALOG_BY_ID[itemId]);
+
+// A friend asks about a book they have mastered, or any book if they have none yet.
+export function pickFriendQuestion(friend) {
+  const mastered = BOT_QUESTIONS.filter((q) => friend.unlockedTrophies?.includes(`gold_${q.moduleCode.toLowerCase()}`));
+  const pool = mastered.length ? mastered : BOT_QUESTIONS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}

@@ -3,9 +3,12 @@ import { useGameStore } from '../state/useGameStore.js';
 import { Sheet } from './ui.jsx';
 import {
   SAMPLE_CLASSMATE_SNAPSHOT,
+  NOTE_MAX,
   buildVisitUrl,
   decodeVisitSnapshot,
 } from '../utils/shareCode.js';
+
+const NOTE_IDEAS = ['Come and see my garden!', 'Can you beat my question?', 'Good luck for the exam!'];
 
 export default function ShareBackupModal() {
   const store = useGameStore();
@@ -13,6 +16,8 @@ export default function ShareBackupModal() {
     activeModal,
     closeModal,
     enterVisitMode,
+    visitNote,
+    setVisitNote,
     exportSaveJson,
     importSaveJson,
     resetProgress,
@@ -117,9 +122,32 @@ export default function ShareBackupModal() {
             <section>
               <h3 className="text-xl">Invite classmates to yours</h3>
               <p className="mt-1 text-ink-soft">
-                Send them this link. They can look around but can’t change anything. Copy a fresh one after you redecorate.
+                Send them this link. They can look around but can’t change anything. Copy a fresh one after you
+                redecorate or change your message.
               </p>
-              <div className="mt-3 flex gap-2">
+              <label className="mt-4 block">
+                <span className="font-display font-semibold">Your message to visitors</span>
+                <input
+                  id="input-visit-note"
+                  type="text"
+                  maxLength={NOTE_MAX}
+                  value={visitNote || ''}
+                  onChange={(e) => setVisitNote(e.target.value)}
+                  placeholder="Welcome to my place! Have a look around."
+                  className="field mt-1"
+                />
+              </label>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Message ideas">
+                {NOTE_IDEAS.map((idea) => (
+                  <button key={idea} type="button" aria-pressed={visitNote === idea} onClick={() => setVisitNote(idea)} className="choice min-h-11 px-3 text-[15px]">
+                    {idea}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-[15px] text-ink-soft">
+                Your character says this. Anyone with the link can read it, so leave out personal details.
+              </p>
+              <div className="mt-4 flex gap-2">
                 <input id="input-share-url" aria-label="Your visit link" type="text" readOnly value={myShareUrl} onFocus={(e) => e.target.select()} className="field" />
                 <button id="btn-copy-share-url" type="button" onClick={handleCopyUrl} className="btn btn-go shrink-0">
                   {copiedUrl ? 'Copied' : 'Copy link'}

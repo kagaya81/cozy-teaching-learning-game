@@ -4,6 +4,8 @@ import { DAILY_REWARDS } from '../data/dailyRewards.js';
 import {
   BOT_COINS,
   BOT_DAILY_QUESTIONS,
+  FRIEND_COINS,
+  FRIEND_DAILY_QUESTIONS,
   GROWTH_COINS,
   GROWTH_MAX,
   JOB_BONUS,
@@ -66,6 +68,8 @@ export function createInitialPersistentState() {
     lastLoginDate: null,
     lastStudyActionDate: null,
     wateredPlotsToday: { date: getLocalDateKey(), plotIds: [] },
+    visitNote: '',
+    friendQuiz: { date: null, plotIds: [] },
     moduleProgress: createInitialModuleProgress(),
     waterCan: 3,
     storedGrowth: {},
@@ -150,6 +154,8 @@ function pickPersistedState(state) {
     lastLoginDate: state.lastLoginDate,
     lastStudyActionDate: state.lastStudyActionDate,
     wateredPlotsToday: state.wateredPlotsToday,
+    visitNote: state.visitNote,
+    friendQuiz: state.friendQuiz,
     moduleProgress: state.moduleProgress,
     waterCan: state.waterCan,
     storedGrowth: state.storedGrowth,
@@ -1085,6 +1091,34 @@ export const useGameStore = create((set, get) => {
       avatarPos: arrivalSpots(get()),
       activeModal: get().character ? null : 'character',
     });
+  },
+
+  setVisitNote: (visitNote) => commit({ ...get(), visitNote }),
+
+  // Whether this friend still has a question today: 'ready', 'asked' or 'limit'.
+  friendQuizStatus: () => {
+    const { friendQuiz, visitState } = get();
+    const plotIds = friendQuiz?.date === getLocalDateKey() ? friendQuiz.plotIds : [];
+    if (plotIds.includes(visitState?.plotId)) return 'asked';
+    return plotIds.length >= FRIEND_DAILY_QUESTIONS ? 'limit' : 'ready';
+  },
+
+  answerFriend: (questionId, correct) => {
+    if (!get().visitState || get().friendQuizStatus() !== 'ready') return { ok: false };
+    const state = rollOverDay(get());
+    const today = getLocalDateKey();
+    const plotIds = state.friendQuiz?.date === today ? state.friendQuiz.plotIds : [];
+    const missed = state.bot.missed.filter((id) => id !== questionId);
+    commit({
+      ...state,
+      coins: state.coins + (correct ? FRIEND_COINS : 0),
+      waterCan: correct ? addWater(state, 1) : state.waterCan,
+      friendQuiz: { date: today, plotIds: [...plotIds, state.visitState.plotId] },
+      // Pip brings a missed question back another day, whoever asked it.
+      bot: { ...state.bot, missed: correct ? missed : [...missed, questionId] },
+    });
+    play(correct ? 'good' : 'bad');
+    return { ok: true };
   },
 
   waterVisitedGarden: () => {

@@ -4,6 +4,7 @@ import BotModal from './components/BotModal.jsx';
 import BookshelfModal from './components/BookshelfModal.jsx';
 import CharacterPicker from './components/CharacterPicker.jsx';
 import DailyLoginModal from './components/DailyLoginModal.jsx';
+import HostModal from './components/HostModal.jsx';
 import ModuleWorkspace from './components/ModuleWorkspace.jsx';
 import PlotCanvas from './components/PlotCanvas.jsx';
 import ShareBackupModal from './components/ShareBackupModal.jsx';
@@ -62,6 +63,7 @@ export default function App() {
       {/* Interactive Modals & Drawers */}
       <CharacterPicker />
       <BotModal />
+      <HostModal />
       <BookshelfModal />
       <ModuleWorkspace />
       <WardrobeModal />

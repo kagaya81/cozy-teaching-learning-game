@@ -219,3 +219,11 @@ All balance numbers live in `src/data/dailyJobs.js`.
 - To add an item: add it to the catalog, then add a `case` for its id in `Clothes.jsx` or `Gear.jsx`. Its shop and wardrobe pictures are drawn from the model automatically by `Portrait.jsx`.
 - **Camera:** both rooms open looking straight on. `CameraRig` in `WorldScene.jsx` sets the angle (`az`), tilt (`polar`) and distance (`dist`). Players can still drag to turn.
 - **Item pictures:** `ItemPicture.jsx` draws each prop from the model that gets placed, in the chosen colour. A new prop only needs its model in `models.jsx`; the picture frames itself. Add it to `VIEWS` only if it looks better from another side.
+
+---
+
+## 11. Visits
+
+- A visit link holds a copy of the friend's home from when it was made. There is no server, so visits are not live and nothing is sent back to the friend.
+- The visitor walks around as themselves. The friend's character stands outside, and indoors when the visitor goes in (`HostCharacter.jsx`, placed by `hostSpot` in `spots.js`).
+- Talking to the friend shows their message (up to 80 characters, set on the Visit screen) and offers one question from a book they have mastered: +15 Coins and 1 water, one per friend and two friends a day. Pip repeats missed ones.

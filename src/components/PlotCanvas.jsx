@@ -4,7 +4,7 @@ import { CATALOG_BY_ID, CATALOG_ITEMS } from '../data/catalog.js';
 import { BOT_DAILY_QUESTIONS, isPlant } from '../data/dailyJobs.js';
 import { getLocalDateKey, useGameStore } from '../state/useGameStore.js';
 import { play } from '../utils/sfx.js';
-import { cottageTiles, isTaken } from '../utils/spots.js';
+import { cottageTiles, hostSpot, isTaken } from '../utils/spots.js';
 import { ZoneSwitch } from './TopHud.jsx';
 import { Swatches } from './ui.jsx';
 import ItemPicture from './three/ItemPicture.jsx';
@@ -178,7 +178,11 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
     return null;
   }, [activeZone, visitState, isDecorating, askedToday, currentPlaced, cottageFootprint, gridSize]);
 
+  // When visiting, the friend is at home: outside to begin with, and indoors when you go in.
+  const hostTile = useMemo(() => (visitState ? hostSpot(activeZone, visitState) : null), [visitState, activeZone]);
+
   const isSolidTile = (x, y) => {
+    if (hostTile && hostTile.x === x && hostTile.y === y) return true;
     if (botTile && botTile.x === x && botTile.y === y) return true;
     return isTaken(activeZone, activePlot, x, y);
   };
@@ -193,8 +197,13 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
 
   // The one thing the student can act on from where they stand (stations, plants, Pip, the front door)
   const nearby = (() => {
-    if (visitState || isDecorating) return null;
     const near = (o) => Math.abs(o.x - currentPos.x) + Math.abs(o.y - currentPos.y) <= 1;
+    if (visitState) {
+      return near(hostTile)
+        ? { kind: 'host', label: `Talk to ${visitState.studentName}`, run: () => openModal('host') }
+        : null;
+    }
+    if (isDecorating) return null;
     if (activeZone === 'indoor') {
       const st = currentPlaced.find((p) => STATION_HINTS[p.itemId] && near(p));
       if (!st) return null;
@@ -602,6 +611,14 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
               canTend={!visitState}
               remaining={remaining}
               greet={!activeModal && !visitState && !hasWalked}
+              avatar={avatar}
+              host={
+                hostTile && {
+                  ...hostTile,
+                  name: visitState.studentName.split(' ')[0],
+                  onClick: () => walkNearAndRun(hostTile.x, hostTile.y, () => openModal('host')),
+                }
+              }
               bot={
                 botTile && {
                   ...botTile,
