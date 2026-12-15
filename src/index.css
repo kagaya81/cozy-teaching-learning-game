@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+:root {
+  --cozy-cream: #faf6ee;
+  --cozy-parchment: #f3ebdd;
+  --cozy-wood: #8c5e3c;
+  --cozy-wood-dark: #6b4428;
+  --cozy-sage: #5e8c61;
+  --cozy-meadow: #86bf6e;
+  --cozy-terracotta: #c86d51;
+  --cozy-amber: #eab308;
+  --cozy-ink: #2d2a26;
+}
+
+@layer base {
+  body {
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at top center, #fdfaf3 0%, #f1e6d2 55%, #e6d7bd 100%);
+    color: var(--cozy-ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Fredoka', 'Nunito', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  code,
+  pre,
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Tactile Animal Crossing × Architectural Studio surfaces */
+.cozy-panel {
+  background: linear-gradient(180deg, #fffdf9 0%, #f8f1e4 100%);
+  border: 2.5px solid #d9c7ac;
+  box-shadow:
+    0 12px 28px rgba(72, 46, 24, 0.12),
+    inset 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+.cozy-btn {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 150ms ease;
+  box-shadow: 0 3px 0 rgba(107, 68, 40, 0.24);
+}
+
+.cozy-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 rgba(107, 68, 40, 0.26);
+}
+
+.cozy-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(107, 68, 40, 0.24);
+}
+
+.wood-shelf-plank {
+  background: linear-gradient(180deg, #a8744c 0%, #865634 65%, #694024 100%);
+  box-shadow:
+    0 6px 12px rgba(55, 32, 16, 0.35),
+    inset 0 2px 0 rgba(255, 232, 200, 0.25);
+}
+
+.paper-card-texture {
+  background-color: #fffdf8;
+  background-image: radial-gradient(rgba(140, 94, 60, 0.06) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Animations */
+@keyframes chibi-bob {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) scale(0.98, 1.02);
+  }
+}
+
+@keyframes float-badge {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes trophy-slide-in {
+  0% {
+    opacity: 0;
+    transform: translateX(110%) scale(0.96);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(-6px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes ps5-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes water-droplet {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.7);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.85);
+  }
+}
+
+.animate-chibi-walk {
+  animation: chibi-bob 240ms ease-in-out infinite;
+}
+
+.animate-float-badge {
+  animation: float-badge 2.4s ease-in-out infinite;
+}
+
+.animate-trophy-slide {
+  animation: trophy-slide-in 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-ps5-shimmer {
+  animation: ps5-shimmer 2.1s ease-in-out infinite;
+}
+
+.animate-water-drop {
+  animation: water-droplet 900ms ease-out forwards;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(140, 94, 60, 0.08);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 94, 60, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 94, 60, 0.5);
+}
