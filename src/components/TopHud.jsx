@@ -1,19 +1,22 @@
 import React from 'react';
-import {
-  BookOpen,
-  CalendarDays,
-  Coins,
-  Flame,
-  Hammer,
-  Home,
-  Share2,
-  ShoppingBag,
-  Trees,
-  Trophy,
-} from 'lucide-react';
-import AvatarSvg from './AvatarSvg.jsx';
+import { BookOpen, Flame, Hammer, Home, ShoppingBag, Trees, Trophy, Users } from 'lucide-react';
 import { TROPHIES } from '../data/trophies.js';
 import { getLocalDateKey, useGameStore } from '../state/useGameStore.js';
+import AvatarPortrait from './three/character/Portrait.jsx';
+import { Coins } from './ui.jsx';
+import { JobsPanel, ViewControls } from './WorldOverlay.jsx';
+
+export function AvatarHead({ avatar, previewOverride, size = 44, className = 'bg-mist' }) {
+  return (
+    <AvatarPortrait
+      avatar={avatar}
+      previewOverride={previewOverride}
+      frame="head"
+      size={size}
+      className={`overflow-hidden rounded-full ${className}`}
+    />
+  );
+}
 
 export default function TopHud() {
   const {
@@ -23,175 +26,126 @@ export default function TopHud() {
     lastLoginDate,
     unlockedTrophies,
     avatar,
-    activeZone,
-    setActiveZone,
     isDecorating,
-    toggleDecorating,
     openModal,
     visitState,
   } = useGameStore();
-
-  const unlockedCount = Object.keys(unlockedTrophies || {}).length;
-  const totalTrophies = TROPHIES.length;
+  const trophyCount = Object.keys(unlockedTrophies || {}).length;
   const claimedToday = lastLoginDate === getLocalDateKey();
 
   return (
-    <header className="sticky top-0 z-30 w-full px-3 pt-3 sm:px-6">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-[#D9C7AC] bg-[#FFFDF8]/95 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(72,46,24,0.1)] backdrop-blur-md">
-        {/* Left: Player badge & Daily Streak */}
-        <div className="flex items-center gap-2.5">
-          <button
-            id="btn-hud-appearance"
-            type="button"
-            onClick={() => !visitState && openModal('appearance')}
-            disabled={Boolean(visitState)}
-            title={visitState ? 'Inspecting in Visit Mode' : 'Customize avatar appearance'}
-            className="flex items-center gap-2 rounded-xl border border-[#E5D5BC] bg-[#F7EFE2] px-2.5 py-1 text-left transition hover:bg-[#EFE4D1] disabled:cursor-default"
-          >
-            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-[#E4EFE2] border border-[#C6D9C3]">
-              <AvatarSvg avatar={avatar} size={40} />
-            </div>
-            <div className="leading-tight">
-              <div className="font-display text-sm font-bold text-[#2D2A26]">{studentName}</div>
-              <div className="text-[11px] font-semibold text-[#6E6356]">Built Env Studio</div>
-            </div>
-          </button>
-
-          <button
-            id="btn-hud-daily"
-            type="button"
-            onClick={() => openModal('daily')}
-            className="cozy-btn relative flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
-            title="Daily Sign-In Streak Calendar"
-          >
-            <Flame className="h-4 w-4 text-orange-500" />
-            <span>{loginStreak}d Streak</span>
-            {!claimedToday && !visitState && (
-              <span className="ml-0.5 inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
-            )}
-          </button>
-        </div>
-
-        {/* Center: Zone switcher + Quick shortcuts */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#D8C5AA] bg-[#F3E9D8] p-1">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 grid gap-2.5 p-3 pt-[max(12px,env(safe-area-inset-top))] sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        {!visitState ? (
+          <div className="float pointer-events-auto flex items-center rounded-full p-1">
             <button
-              id="btn-zone-indoor"
+              id="btn-hud-appearance"
               type="button"
-              onClick={() => setActiveZone('indoor')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
-                activeZone === 'indoor'
-                  ? 'bg-[#8C5E3C] text-white shadow-sm'
-                  : 'text-[#634832] hover:bg-white/60'
-              }`}
+              title="Change your character"
+              onClick={() => openModal('appearance')}
+              className="flex items-center gap-2.5 rounded-full pr-3 hover:bg-mist"
             >
-              <Home className="h-3.5 w-3.5" />
-              <span>Cottage</span>
+              <AvatarHead avatar={avatar} size={46} />
+              <span className="max-w-32 truncate font-display text-lg font-bold max-sm:hidden">{studentName}</span>
             </button>
             <button
-              id="btn-zone-garden"
+              id="btn-hud-daily"
               type="button"
-              onClick={() => setActiveZone('garden')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
-                activeZone === 'garden'
-                  ? 'bg-[#5E8C61] text-white shadow-sm'
-                  : 'text-[#426244] hover:bg-white/60'
-              }`}
+              title="Daily sign-in"
+              onClick={() => openModal('daily')}
+              className="relative flex h-11 items-center gap-1 rounded-full px-3 font-display text-lg font-semibold hover:bg-mist"
             >
-              <Trees className="h-3.5 w-3.5" />
-              <span>Garden</span>
+              <Flame className="h-5 w-5 fill-[#FF8A3D] text-[#E5641A]" aria-hidden="true" />
+              {loginStreak}
+              <span className="sr-only"> day streak</span>
+              {!claimedToday && <span className="absolute right-1 top-1.5 h-3 w-3 rounded-full border-2 border-white bg-coral" />}
             </button>
           </div>
-
-          {!visitState && (
-            <>
-              <button
-                id="btn-hud-bookshelf"
-                type="button"
-                onClick={() => openModal('bookshelf')}
-                className="cozy-btn flex items-center gap-1.5 rounded-xl border border-[#C6D9C3] bg-[#EBF5E9] px-3 py-1.5 text-xs font-extrabold text-[#2F5A33] hover:bg-[#DCF0D9]"
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>Modules (9)</span>
-              </button>
-
-              <button
-                id="btn-hud-decorate"
-                type="button"
-                onClick={() => toggleDecorating()}
-                className={`cozy-btn flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-                  isDecorating
-                    ? 'border-amber-500 bg-amber-400 text-stone-900'
-                    : 'border-[#D9C7AC] bg-[#FAF4E8] text-[#5C442E] hover:bg-[#F3E8D3]'
-                }`}
-              >
-                <Hammer className="h-3.5 w-3.5" />
-                <span>{isDecorating ? 'Done Placing' : 'Decorate'}</span>
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Right: Coins, Trophies, Shop, Visit/Save */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            id="hud-coin-balance"
-            className="flex items-center gap-1.5 rounded-xl border border-yellow-400 bg-yellow-100 px-3 py-1.5 text-sm font-extrabold text-yellow-950 shadow-inner"
-            title="Studio Coins"
-          >
-            <Coins className="h-4 w-4 text-yellow-600" />
-            <span>{coins.toLocaleString()}</span>
-          </div>
-
+        ) : (
+          <span />
+        )}
+        <div className="float pointer-events-auto flex items-center rounded-full p-1">
+          <span id="hud-coin-balance" className="px-3 text-lg">
+            <Coins n={coins} className="text-lg" />
+          </span>
           <button
             id="btn-hud-trophies"
             type="button"
+            title="Trophies"
             onClick={() => openModal('trophies')}
-            className="cozy-btn flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-slate-700"
+            className="flex h-11 items-center gap-1.5 rounded-full px-3 font-display text-lg font-semibold tabular-nums hover:bg-mist"
           >
-            <Trophy className="h-3.5 w-3.5 text-yellow-400" />
-            <span>
-              {unlockedCount}/{totalTrophies}
-            </span>
+            <Trophy className="h-5 w-5" aria-hidden="true" />
+            {trophyCount}/{TROPHIES.length}
+            <span className="sr-only"> trophies</span>
           </button>
-
-          {!visitState && (
-            <>
-              <button
-                id="btn-hud-shop"
-                type="button"
-                onClick={() => openModal('shop')}
-                className="cozy-btn flex items-center gap-1.5 rounded-xl border border-[#C86D51] bg-[#D97A5C] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#C86D51]"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" />
-                <span>Shop</span>
-              </button>
-
-              <button
-                id="btn-hud-share"
-                type="button"
-                onClick={() => openModal('share')}
-                className="cozy-btn flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-900 hover:bg-sky-100"
-                title="Share Plot Visit Link & Backup Save"
-              >
-                <Share2 className="h-3.5 w-3.5 text-sky-600" />
-                <span className="hidden sm:inline">Visit / Save</span>
-              </button>
-            </>
-          )}
-
-          {visitState && (
-            <button
-              id="btn-hud-daily-visit"
-              type="button"
-              onClick={() => openModal('daily')}
-              className="cozy-btn hidden items-center gap-1 rounded-xl border border-[#D9C7AC] bg-white px-2.5 py-1.5 text-xs font-bold text-[#5C442E]"
-            >
-              <CalendarDays className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
       </div>
+      <div className="flex items-start justify-between gap-2">
+        {!visitState && !isDecorating ? <JobsPanel /> : <span />}
+        <ViewControls />
+      </div>
     </header>
+  );
+}
+
+export function DockButton({ icon: Icon, label, tone = '', ...rest }) {
+  return (
+    <button
+      type="button"
+      className={`flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl font-display text-[13px] font-semibold leading-none sm:h-[66px] sm:w-[84px] sm:flex-none sm:text-[15px] ${
+        tone || 'hover:bg-mist'
+      }`}
+      {...rest}
+    >
+      <Icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.1} aria-hidden="true" />
+      <span className="max-w-full truncate pt-0.5 pb-0.5">{label}</span>
+    </button>
+  );
+}
+
+export function ZoneSwitch() {
+  const activeZone = useGameStore((s) => s.activeZone);
+  const setActiveZone = useGameStore((s) => s.setActiveZone);
+  return [
+    ['indoor', 'Cottage', Home],
+    ['garden', 'Garden', Trees],
+  ].map(([zone, label, icon]) => (
+    <DockButton
+      key={zone}
+      id={`btn-zone-${zone}`}
+      icon={icon}
+      label={label}
+      aria-pressed={activeZone === zone}
+      onClick={() => setActiveZone(zone)}
+      tone={activeZone === zone ? 'bg-sea text-white' : 'hover:bg-mist'}
+    />
+  ));
+}
+
+export function DockBar({ children, label }) {
+  return (
+    <nav
+      aria-label={label}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:pb-5"
+    >
+      <div className="float pointer-events-auto flex w-full gap-1 rounded-[22px] p-1.5 sm:w-auto">{children}</div>
+    </nav>
+  );
+}
+
+export function Dock() {
+  const openModal = useGameStore((s) => s.openModal);
+  const toggleDecorating = useGameStore((s) => s.toggleDecorating);
+  const hidden = useGameStore((s) => s.isDecorating || Boolean(s.visitState));
+  if (hidden) return null;
+  return (
+    <DockBar label="Main">
+      <ZoneSwitch />
+      <DockButton id="btn-hud-bookshelf" icon={BookOpen} label="Study" tone="bg-sun hover:bg-[#FFD65F]" onClick={() => openModal('bookshelf')} />
+      <DockButton id="btn-hud-shop" icon={ShoppingBag} label="Shop" onClick={() => openModal('shop')} />
+      <DockButton id="btn-hud-decorate" icon={Hammer} label="Decorate" onClick={() => toggleDecorating(true)} />
+      <DockButton id="btn-hud-share" icon={Users} label="Visit" onClick={() => openModal('share')} />
+    </DockBar>
   );
 }

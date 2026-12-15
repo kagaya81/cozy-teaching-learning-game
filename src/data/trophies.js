@@ -35,39 +35,39 @@ export const TROPHY_TIERS = {
 const GOLD_DESCRIPTIONS = {
   E225: {
     title: 'E225 Master: High-Voltage Hero',
-    description: 'Complete all study cards, quiz, and applied challenge in E225 Building Electrical Systems.',
+    description: 'Finish the notes, quiz and challenge in E225 Building Electrical Systems.',
   },
   E226: {
     title: 'E226 Master: Smart Ops Specialist',
-    description: 'Complete all study cards, quiz, and applied challenge in E226 Smart Facilities Management.',
+    description: 'Finish the notes, quiz and challenge in E226 Smart Facilities Management.',
   },
   E227: {
     title: 'E227 Master: IDD Integrator',
-    description: 'Complete all study cards, quiz, and applied challenge in E227 Technologies for IDD.',
+    description: 'Finish the notes, quiz and challenge in E227 Technologies for IDD.',
   },
   E229: {
     title: 'E229 Master: Services Modeller',
-    description: 'Complete all study cards, quiz, and applied challenge in E229 Design & Modelling for Building Services.',
+    description: 'Finish the notes, quiz and challenge in E229 Design & Modelling for Building Services.',
   },
   E301: {
     title: 'E301 Master: Intelligent Controls Architect',
-    description: 'Complete all study cards, quiz, and applied challenge in E301 Intelligent Systems for Building.',
+    description: 'Finish the notes, quiz and challenge in E301 Intelligent Systems for Building.',
   },
   E315: {
     title: 'E315 Master: Sustainability Champion',
-    description: 'Complete all study cards, quiz, and applied challenge in E315 Energy Management & Sustainability.',
+    description: 'Finish the notes, quiz and challenge in E315 Energy Management & Sustainability.',
   },
   E382: {
     title: 'E382 Master: Climate & Airflow Pro',
-    description: 'Complete all study cards, quiz, and applied challenge in E382 Building ACMV.',
+    description: 'Finish the notes, quiz and challenge in E382 Building ACMV.',
   },
   E384: {
     title: 'E384 Master: Green Building Pioneer',
-    description: 'Complete all study cards, quiz, and applied challenge in E384 Green Building Technology & Design.',
+    description: 'Finish the notes, quiz and challenge in E384 Green Building Technology & Design.',
   },
   E388: {
     title: 'E388 Master: BIM Coordinator',
-    description: 'Complete all study cards, quiz, and applied challenge in E388 Building Information Modelling.',
+    description: 'Finish the notes, quiz and challenge in E388 Building Information Modelling.',
   },
 };
 
@@ -79,7 +79,7 @@ export const TROPHIES = [
     id: 'bronze_first_steps',
     tier: 'bronze',
     title: 'First Steps on Site',
-    description: 'Complete your very first module quiz or applied challenge.',
+    description: 'Pass your first quiz or solve your first challenge.',
     coinReward: 25,
     unlockFurnitureId: null,
     conditionType: 'first_quiz_or_challenge',
@@ -89,7 +89,7 @@ export const TROPHIES = [
     id: 'bronze_bookworm',
     tier: 'bronze',
     title: 'Bookworm',
-    description: 'Read at least 1 content card from 5 different module books.',
+    description: 'Read notes from 5 different books.',
     coinReward: 25,
     unlockFurnitureId: null,
     conditionType: 'books_read_distinct',
@@ -119,7 +119,7 @@ export const TROPHIES = [
     id: 'bronze_style_check',
     tier: 'bronze',
     title: 'Style Check',
-    description: 'Equip your first purchased outfit, hat, glasses, bag, or prop.',
+    description: 'Wear something you bought in the shop.',
     coinReward: 25,
     unlockFurnitureId: null,
     conditionType: 'purchased_outfit_equipped',
@@ -143,7 +143,7 @@ export const TROPHIES = [
     id: 'silver_problem_solver',
     tier: 'silver',
     title: 'Problem Solver',
-    description: 'Complete applied challenges across any 3 modules.',
+    description: 'Solve challenges from 3 different books.',
     coinReward: 60,
     unlockFurnitureId: null,
     conditionType: 'challenges_completed',
@@ -191,7 +191,7 @@ export const TROPHIES = [
     id: 'platinum_master',
     tier: 'platinum',
     title: 'Master of the Built Environment',
-    description: 'Earn every Bronze, Silver, and all 9 Module Gold Trophies.',
+    description: 'Win every bronze, silver and gold trophy.',
     coinReward: 500,
     unlockFurnitureId: 'trophy_item_platinum',
     conditionType: 'all_other_trophies',

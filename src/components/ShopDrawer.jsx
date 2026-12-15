@@ -1,26 +1,62 @@
 import React, { useState } from 'react';
-import {
-  Check,
-  Coins,
-  Home,
-  Palette,
-  Shirt,
-  ShoppingBag,
-  Sparkles,
-  Trees,
-  X,
-} from 'lucide-react';
-import { CATALOG_ITEMS } from '../data/catalog.js';
+import { CATALOG_BY_ID, CATALOG_ITEMS, LOOKS, lookAvatar } from '../data/catalog.js';
 import { useGameStore } from '../state/useGameStore.js';
-import AvatarSvg from './AvatarSvg.jsx';
+import AvatarPortrait, { CharacterStage, frameFor, mergeLook } from './three/character/Portrait.jsx';
 import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import { Coins, Sheet, Swatches } from './ui.jsx';
 
 const SHOP_TABS = [
-  { id: 'outfits', label: 'Outfits & Gear', icon: Shirt },
-  { id: 'indoor', label: 'Indoor Furniture', icon: Home },
-  { id: 'garden', label: 'Garden & Eco-Tech', icon: Trees },
-  { id: 'exteriors', label: 'Exteriors & Expansions', icon: Sparkles },
+  { id: 'outfits', label: 'Clothes' },
+  { id: 'indoor', label: 'Furniture' },
+  { id: 'garden', label: 'Garden' },
+  { id: 'exteriors', label: 'House' },
 ];
+
+const SURFACES = ['wallpaper', 'flooring', 'roof', 'walls', 'door', 'mailbox'];
+
+/* Picture for things with no sprite: wall and floor samples, house parts, and plot extensions. */
+function PartPicture({ item, variantIndex }) {
+  const v = item.variants?.[variantIndex] || item.variants?.[0] || {};
+  if (item.subCategory === 'wallpaper' || item.subCategory === 'flooring') {
+    return (
+      <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
+        <rect x="6" y="8" width="52" height="34" fill={item.subCategory === 'wallpaper' ? v.primary : '#F4F8F8'} />
+        <rect x="6" y="30" width="52" height="12" fill={item.subCategory === 'wallpaper' ? v.secondary : '#F4F8F8'} opacity="0.5" />
+        <path d="M6 42h52l5 14H1z" fill={item.subCategory === 'flooring' ? v.primary : '#C9D8D8'} />
+        {item.subCategory === 'flooring' && <path d="M19 42l-4 14M32 42v14M45 42l4 14M3 49h58" stroke={v.secondary} strokeWidth="1.5" />}
+      </svg>
+    );
+  }
+  if (item.subCategory === 'expansion') {
+    return (
+      <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
+        <rect x="8" y="8" width="48" height="48" rx="4" fill="#BFE3C2" stroke="#2B7F4B" strokeWidth="2" strokeDasharray="5 4" />
+        <rect x="8" y="26" width="30" height="30" rx="3" fill="#5FAF6D" />
+        <path d="M42 22l8-8m0 0h-7m7 0v7" stroke="#143C46" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (item.subCategory === 'mailbox') {
+    return (
+      <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
+        <rect x="29" y="34" width="6" height="24" fill="#8C5E3C" />
+        <path d="M14 38V24a10 10 0 0 1 10-10h16a10 10 0 0 1 10 10v14z" fill={v.primary} />
+        <path d="M14 38V24a8 8 0 0 1 16 0v14z" fill={v.secondary} />
+      </svg>
+    );
+  }
+  const part = (key, rest) => (item.subCategory === key ? v.primary : rest);
+  return (
+    <svg viewBox="0 0 64 64" className="h-20 w-20" aria-hidden="true">
+      <rect x="12" y="28" width="40" height="28" fill={part('walls', '#DCE8E8')} />
+      {item.subCategory === 'walls' && <path d="M12 36h40M12 44h40M12 51h40" stroke={v.secondary} strokeWidth="1.5" />}
+      <path d="M5 30 32 8l27 22z" fill={part('roof', '#B5C9CB')} />
+      {item.subCategory === 'roof' && <path d="M17 27 32 15l15 12" fill="none" stroke={v.secondary} strokeWidth="3" />}
+      <path d="M25 56V42a7 7 0 0 1 14 0v14z" fill={part('door', '#93ADB1')} />
+      {item.subCategory === 'door' && <circle cx="35.5" cy="48" r="1.6" fill={v.secondary} />}
+    </svg>
+  );
+}
 
 const OUTFIT_SLOTS = [
   { id: 'all', label: 'All' },
@@ -28,10 +64,10 @@ const OUTFIT_SLOTS = [
   { id: 'glasses', label: 'Glasses' },
   { id: 'top', label: 'Tops' },
   { id: 'bottom', label: 'Bottoms' },
-  { id: 'fullBody', label: 'Full-Body' },
+  { id: 'fullBody', label: 'Costumes' },
   { id: 'shoes', label: 'Shoes' },
   { id: 'bag', label: 'Bags' },
-  { id: 'handheld', label: 'Props' },
+  { id: 'handheld', label: 'To hold' },
 ];
 
 export default function ShopDrawer() {
@@ -46,6 +82,7 @@ export default function ShopDrawer() {
     avatar,
     buyCatalogItem,
     equipOutfit,
+    wearLook,
     applySurfaceOrExterior,
     toggleDecorating,
     setActiveZone,
@@ -55,6 +92,7 @@ export default function ShopDrawer() {
   const [activeTab, setActiveTab] = useState('outfits');
   const [slotFilter, setSlotFilter] = useState('all');
   const [previewItem, setPreviewItem] = useState(null);
+  const [previewLook, setPreviewLook] = useState(null);
   const [variantMap, setVariantMap] = useState({});
 
   if (activeModal !== 'shop') return null;
@@ -90,23 +128,23 @@ export default function ShopDrawer() {
   const handleBuy = (item) => {
     const res = buyCatalogItem(item.id);
     if (!res.ok) {
-      showActionToast(res.reason || 'Purchase failed.');
+      showActionToast(res.reason || 'That didn’t go through. Try again.');
       return;
     }
 
     const vIdx = variantMap[item.id] || 0;
     if (item.category === 'outfits') {
       equipOutfit(item.slot, item.id, vIdx);
-      showActionToast(`Bought & equipped ${item.name}!`);
+      showActionToast(`You’re wearing the ${item.name}.`);
     } else if (
       ['wallpaper', 'flooring', 'roof', 'walls', 'door', 'mailbox'].includes(item.subCategory)
     ) {
       applySurfaceOrExterior(item.id);
-      showActionToast(`Bought & applied ${item.name}!`);
+      showActionToast(`${item.name} is on your home now.`);
     } else if (item.subCategory === 'expansion') {
-      showActionToast(`Unlocked ${item.name}!`);
+      showActionToast(`${item.name} is built.`);
     } else {
-      showActionToast(`Bought ${item.name}! Open Decorate Mode to place it.`);
+      showActionToast(`${item.name} bought. Use Decorate to place it.`);
     }
   };
 
@@ -125,247 +163,231 @@ export default function ShopDrawer() {
         }
       : null;
 
+  const tryOn = (item, idx) => {
+    setVariantMap((prev) => ({ ...prev, [item.id]: idx }));
+    if (item.category === 'outfits') {
+      setPreviewLook(null);
+      setPreviewItem(item);
+    }
+  };
+  const stageAvatar = previewLook ? lookAvatar(avatar, previewLook) : mergeLook(avatar, previewOverride);
+  const trying = previewLook || previewItem;
+
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-end bg-black/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Catalog Shop"
+    <Sheet
+      label="Shop"
+      title="Shop"
+      onClose={closeModal}
+      closeId="btn-close-shop"
+      width="max-w-[1000px]"
+      headExtra={
+        <span className="flex h-11 items-center rounded-full bg-sun-pale px-4">
+          <Coins n={coins} className="text-xl" />
+        </span>
+      }
     >
-      <div className="cozy-panel flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-none border-l-4 border-[#C9B393] sm:rounded-l-3xl">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E3D3BA] bg-[#FFF5E8] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D97A5C] text-white shadow-sm">
-              <ShoppingBag className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#2D2A26]">
-                Studio Catalog Shop
-              </h2>
-              <p className="text-xs font-semibold text-[#6E6356]">
-                Outfits, indoor furniture, eco-tech garden items, exteriors & plot expansions
-              </p>
-            </div>
-          </div>
+      <div className="scroll-row gap-1 px-4 pb-3 sm:px-6" role="tablist" aria-label="Departments">
+        {SHOP_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            id={`tab-shop-${tab.id}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => {
+              setActiveTab(tab.id);
+              setPreviewItem(null);
+              document.getElementById('shop-body')?.scrollTo(0, 0);
+            }}
+            className="tab"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1.5 rounded-xl border border-yellow-400 bg-yellow-100 px-3 py-1.5 text-sm font-extrabold text-yellow-950">
-              <Coins className="h-4 w-4 text-yellow-600" />
-              <span>{coins.toLocaleString()}</span>
-            </div>
-            <button
-              id="btn-close-shop"
-              type="button"
-              onClick={closeModal}
-              className="rounded-xl border border-[#D8C5AA] bg-white p-2 text-[#5C442E] hover:bg-[#FAF4E8]"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Category Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-[#E6D7C1] bg-[#FAF4E8] px-5 py-2.5">
-          {SHOP_TABS.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                id={`tab-shop-${tab.id}`}
-                type="button"
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setPreviewItem(null);
-                }}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
-                  activeTab === tab.id
-                    ? 'bg-[#D97A5C] text-white shadow-sm'
-                    : 'bg-white text-[#5C442E] hover:bg-[#F1E4CF]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Outfits live preview & slot chips */}
+      <div className="flex min-h-0 flex-1 flex-col border-t-2 border-mist md:flex-row">
         {activeTab === 'outfits' && (
-          <div className="flex flex-wrap items-center gap-4 border-b border-[#E6D7C1] bg-[#F7EFE2] px-5 py-3">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-[#FAF6EE] shadow-inner">
-              <AvatarSvg avatar={avatar} previewOverride={previewOverride} size={86} />
-            </div>
-            <div className="min-w-[200px] flex-1">
-              <div className="text-xs font-extrabold text-[#2D2A26]">
-                {previewItem
-                  ? `Previewing: ${previewItem.name}`
-                  : 'Click "Preview" on any outfit to test it live on your chibi!'}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {OUTFIT_SLOTS.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSlotFilter(s.id)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
-                      slotFilter === s.id
-                        ? 'bg-[#8C5E3C] text-white'
-                        : 'bg-white text-[#5C442E] hover:bg-[#EFE2CE]'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <div className="flex shrink-0 items-center gap-3 bg-mist px-4 py-2 md:w-64 md:flex-col md:justify-center md:p-5">
+            <CharacterStage avatar={stageAvatar} className="h-32 w-28 shrink-0 md:h-80 md:w-full" />
+            <p className="text-[15px] leading-snug md:text-center" role="status">
+              {trying ? (
+                <>
+                  Trying on: <strong>{trying.name}</strong>
+                </>
+              ) : (
+                'Pick a picture to try it on. Drag to turn.'
+              )}
+            </p>
           </div>
         )}
 
-        {/* Catalog Grid */}
-        <div className="flex-1 overflow-y-auto p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {items.map((item) => {
-              const ownedCount = inventory[item.id] || 0;
-              const expansionOwned = isExpansionOwned(item);
-              const isSingleUnlock =
-                !item.repeatable &&
-                (item.category === 'outfits' ||
-                  ['wallpaper', 'flooring', 'roof', 'walls', 'door', 'mailbox'].includes(
-                    item.subCategory
-                  ));
-              const alreadyOwned = expansionOwned || (isSingleUnlock && ownedCount >= 1);
-              const isApplied = isSurfaceOrExteriorApplied(item);
-              const isEquipped =
-                item.category === 'outfits' && avatar.equipped[item.slot] === item.id;
-              const vIdx = variantMap[item.id] || 0;
-              const canAfford = coins >= item.price;
-
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-col justify-between rounded-2xl border-2 border-[#E6D7C1] bg-white p-3.5 shadow-xs transition hover:border-[#C9B393]"
+        <div id="shop-body" className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+          {activeTab === 'outfits' && (
+            <div className="scroll-row -mx-4 mb-4 gap-1.5 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+              {OUTFIT_SLOTS.map((slot) => (
+                <button
+                  key={slot.id}
+                  type="button"
+                  aria-pressed={slotFilter === slot.id}
+                  onClick={() => setSlotFilter(slot.id)}
+                  className="choice min-h-11 shrink-0 px-3.5 font-display font-semibold"
                 >
-                  <div className="flex items-start gap-3">
-                    {item.zone || item.subCategory === 'wallpaper' || item.subCategory === 'flooring' ? (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#FAF4E8] border border-[#E6D7C1]">
-                        {item.subCategory === 'wallpaper' || item.subCategory === 'flooring' ? (
-                          <div
-                            className="h-9 w-9 rounded-lg border-2 border-[#6B4428]"
-                            style={{ backgroundColor: item.variants?.[0]?.primary || '#E5D3B3' }}
-                          />
-                        ) : (
-                          <ItemSpriteSvg itemId={item.id} variantIndex={vIdx} size={44} />
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#F4ECE0] border border-[#E6D7C1]">
-                        {item.category === 'outfits' ? (
-                          <AvatarSvg
-                            avatar={avatar}
-                            size={52}
-                            previewOverride={{
-                              equipped: { [item.slot]: item.id },
-                              equippedVariants: { [item.id]: vIdx },
-                            }}
-                          />
-                        ) : (
-                          <Sparkles className="h-6 w-6 text-amber-600" />
-                        )}
-                      </div>
-                    )}
+                  {slot.label}
+                </button>
+              ))}
+            </div>
+          )}
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-sm font-bold leading-snug text-[#2D2A26]">
-                          {item.name}
-                        </h3>
-                        {ownedCount > 0 && !isSingleUnlock && (
-                          <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                            Owned ×{ownedCount}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-[11px] font-semibold text-[#756A5E]">
-                        {item.description}
-                      </p>
-
-                      {item.variants && item.variants.length > 1 && (
-                        <div className="mt-2 flex items-center gap-1.5">
-                          <Palette className="h-3 w-3 text-[#756A5E]" />
-                          {item.variants.map((v, idx) => (
-                            <button
-                              key={v.name}
-                              type="button"
-                              title={v.name}
-                              onClick={() =>
-                                setVariantMap((prev) => ({ ...prev, [item.id]: idx }))
-                              }
-                              className={`h-4 w-4 rounded-full border transition ${
-                                vIdx === idx
-                                  ? 'scale-110 border-[#2D2A26] ring-2 ring-amber-400'
-                                  : 'border-stone-300'
-                              }`}
-                              style={{ backgroundColor: v.primary }}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1E8D8] pt-2.5">
-                    {item.category === 'outfits' ? (
+          {activeTab === 'outfits' && slotFilter === 'all' && (
+            <section className="mb-8">
+              <h3 className="text-xl">Complete outfits</h3>
+              <ul className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {LOOKS.map((look) => {
+                  const price = look.items.reduce((sum, [id]) => sum + (inventory[id] > 0 ? 0 : CATALOG_BY_ID[id].price), 0);
+                  const wearing = look.items.every(([id]) => avatar.equipped[CATALOG_BY_ID[id].slot] === id) && !avatar.equipped.fullBody;
+                  return (
+                    <li key={look.id} className="flex flex-col">
                       <button
                         type="button"
-                        onClick={() => setPreviewItem(item)}
-                        className="rounded-lg border border-[#D8C5AA] bg-[#FAF4E8] px-2.5 py-1 text-[11px] font-extrabold text-[#5C442E] hover:bg-[#F0E3CC]"
+                        aria-label={`Try on ${look.name}`}
+                        onClick={() => {
+                          setPreviewItem(null);
+                          setPreviewLook(look);
+                        }}
+                        className={`flex h-40 items-center justify-center rounded-2xl bg-sun-pale hover:bg-[#FFE9A6] ${
+                          previewLook?.id === look.id ? 'ring-3 ring-sea' : ''
+                        }`}
                       >
-                        Preview
+                        <AvatarPortrait avatar={lookAvatar(avatar, look)} size={152} />
                       </button>
+                      <h4 className="mb-2.5 mt-2 font-display text-base font-bold leading-tight">{look.name}</h4>
+                      <div className="mt-auto">
+                        {wearing ? (
+                          <span className="flex min-h-11 items-center font-semibold text-leaf">Wearing it</span>
+                        ) : (
+                          <button
+                            id={`btn-look-${look.id}`}
+                            type="button"
+                            disabled={price > coins}
+                            onClick={() => {
+                              const res = wearLook(look);
+                              showActionToast(res.ok ? `You’re wearing ${look.name}.` : res.reason);
+                            }}
+                            className={`btn !px-3 ${price ? 'btn-go' : 'btn-quiet'}`}
+                          >
+                            {price > coins ? (
+                              <>
+                                Need <Coins n={price - coins} /> more
+                              </>
+                            ) : price ? (
+                              <>
+                                Buy <Coins n={price} />
+                              </>
+                            ) : (
+                              'Wear'
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <h3 className="mt-9 text-xl">Single pieces</h3>
+            </section>
+          )}
+
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-7 lg:grid-cols-3">
+            {items.map((item) => {
+              const ownedCount = inventory[item.id] || 0;
+              const isSurface = SURFACES.includes(item.subCategory);
+              const isOutfit = item.category === 'outfits';
+              const isSingle = !item.repeatable && (isOutfit || isSurface);
+              const expansionOwned = isExpansionOwned(item);
+              const inUse = isOutfit ? avatar.equipped[item.slot] === item.id : isSurfaceOrExteriorApplied(item);
+              const vIdx = variantMap[item.id] || 0;
+              const short = item.price - coins;
+
+              return (
+                <li key={item.id} className="flex min-w-0 flex-col">
+                  <button
+                    type="button"
+                    disabled={!isOutfit}
+                    onClick={() => tryOn(item, vIdx)}
+                    aria-label={isOutfit ? `Try on ${item.name}` : item.name}
+                    className={`relative flex h-32 items-center justify-center overflow-hidden rounded-2xl bg-mist ${
+                      isOutfit ? 'hover:bg-line' : ''
+                    } ${previewItem?.id === item.id ? 'ring-3 ring-sea' : ''}`}
+                  >
+                    {isOutfit ? (
+                      <AvatarPortrait
+                        avatar={avatar}
+                        size={128}
+                        frame={frameFor(item)}
+                        previewOverride={{
+                          equipped: {
+                            [item.slot]: item.id,
+                            ...(['top', 'bottom'].includes(item.slot) ? { fullBody: null } : {}),
+                          },
+                          equippedVariants: { [item.id]: vIdx },
+                        }}
+                      />
+                    ) : item.zone ? (
+                      <ItemSpriteSvg itemId={item.id} variantIndex={vIdx} size={92} />
                     ) : (
-                      <span className="text-[11px] font-extrabold uppercase text-[#756A5E]">
-                        {item.subCategory || item.category}
+                      <PartPicture item={item} variantIndex={vIdx} />
+                    )}
+                    {ownedCount > 0 && !isSingle && (
+                      <span className="absolute right-2 top-2 rounded-full bg-white px-2.5 font-display text-[15px] font-semibold">
+                        You have {ownedCount}
                       </span>
                     )}
+                  </button>
 
-                    {alreadyOwned ? (
-                      item.category === 'outfits' ? (
-                        <button
-                          type="button"
-                          onClick={() => equipOutfit(item.slot, item.id, vIdx)}
-                          className={`cozy-btn flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-                            isEquipped
-                              ? 'border border-emerald-400 bg-emerald-600 text-white'
-                              : 'border border-[#8C5E3C] bg-[#FAF4E8] text-[#5C442E]'
-                          }`}
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{isEquipped ? 'Equipped' : 'Equip'}</span>
-                        </button>
-                      ) : ['wallpaper', 'flooring', 'roof', 'walls', 'door', 'mailbox'].includes(
-                          item.subCategory
-                        ) ? (
-                        <button
-                          type="button"
-                          onClick={() => applySurfaceOrExterior(item.id)}
-                          className={`cozy-btn flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-                            isApplied
-                              ? 'border border-emerald-400 bg-emerald-600 text-white'
-                              : 'border border-[#8C5E3C] bg-[#FAF4E8] text-[#5C442E]'
-                          }`}
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{isApplied ? 'Active' : 'Apply'}</span>
-                        </button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-100 px-3 py-1.5 text-xs font-extrabold text-emerald-800">
-                          <Check className="h-3.5 w-3.5" /> Unlocked
+                  <h3 className="mt-2.5 text-lg">{item.name}</h3>
+                  <p className="mt-0.5 text-[15px] leading-snug text-ink-soft max-sm:hidden">{item.description}</p>
+                  <div className="mb-3 mt-2">
+                    <Swatches variants={item.variants} value={vIdx} onPick={(i) => tryOn(item, i)} />
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap gap-2">
+                    {expansionOwned ? (
+                      <span className="flex min-h-11 items-center font-semibold text-leaf">Built</span>
+                    ) : isSingle && ownedCount > 0 ? (
+                      inUse ? (
+                        <span className="flex min-h-11 items-center font-semibold text-leaf">
+                          {isOutfit ? 'Wearing it' : 'On your home'}
                         </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => (isOutfit ? equipOutfit(item.slot, item.id, vIdx) : applySurfaceOrExterior(item.id))}
+                          className="btn btn-quiet"
+                        >
+                          {isOutfit ? 'Wear' : 'Use'}
+                        </button>
                       )
                     ) : (
-                      <div className="flex items-center gap-1.5">
+                      <>
+                        <button
+                          id={`btn-buy-${item.id}`}
+                          type="button"
+                          disabled={short > 0}
+                          onClick={() => handleBuy(item)}
+                          aria-label={`Buy ${item.name} for ${item.price} coins`}
+                          className="btn btn-go"
+                        >
+                          {short > 0 ? (
+                            <>
+                              Need <Coins n={short} /> more
+                            </>
+                          ) : (
+                            <>
+                              Buy <Coins n={item.price} />
+                            </>
+                          )}
+                        </button>
                         {item.zone && ownedCount > 0 && (
                           <button
                             type="button"
@@ -374,34 +396,20 @@ export default function ShopDrawer() {
                               toggleDecorating(true);
                               closeModal();
                             }}
-                            className="rounded-xl border border-[#C6D9C3] bg-[#EBF5E9] px-2.5 py-1.5 text-[11px] font-extrabold text-[#2F5A33]"
+                            className="btn btn-quiet"
                           >
                             Place
                           </button>
                         )}
-                        <button
-                          id={`btn-buy-${item.id}`}
-                          type="button"
-                          disabled={!canAfford}
-                          onClick={() => handleBuy(item)}
-                          className={`cozy-btn flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
-                            canAfford
-                              ? 'border border-amber-600 bg-amber-500 text-white hover:bg-amber-600'
-                              : 'cursor-not-allowed border border-stone-200 bg-stone-100 text-stone-400'
-                          }`}
-                        >
-                          <Coins className="h-3.5 w-3.5" />
-                          <span>{item.price}</span>
-                        </button>
-                      </div>
+                      </>
                     )}
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

@@ -1,7 +1,21 @@
 import { create } from 'zustand';
-import { CATALOG_BY_ID } from '../data/catalog.js';
+import { CATALOG_BY_ID, CHARACTERS, characterAvatar, lookAvatar } from '../data/catalog.js';
 import { DAILY_REWARDS } from '../data/dailyRewards.js';
+import {
+  BOT_COINS,
+  BOT_DAILY_QUESTIONS,
+  GROWTH_COINS,
+  GROWTH_MAX,
+  JOB_BONUS,
+  JOB_COINS,
+  WATER_DAILY_MIN,
+  WATER_MAX,
+  createDailyJobs,
+  growthOf,
+  isPlant,
+} from '../data/dailyJobs.js';
 import { MODULES } from '../data/modules/index.js';
+import { play } from '../utils/sfx.js';
 import { TROPHIES, getTrophyProgress } from '../data/trophies.js';
 
 export const STORAGE_KEY = 'cozy_be_learning_game_v1';
@@ -43,6 +57,7 @@ function createInitialModuleProgress() {
 export function createInitialPersistentState() {
   return {
     studentName: 'Alex',
+    character: null, // 'alex' or 'chloe'; 'custom' for saves from before the characters existed
     plotId: createPlotId(),
     coins: 150,
     loginStreak: 0,
@@ -51,8 +66,18 @@ export function createInitialPersistentState() {
     lastStudyActionDate: null,
     wateredPlotsToday: { date: getLocalDateKey(), plotIds: [] },
     moduleProgress: createInitialModuleProgress(),
+    waterCan: 3,
+    storedGrowth: {},
+    dailyJobs: null,
+    bot: { date: null, askedToday: [], missed: [] },
     unlockedTrophies: {},
     inventory: {
+      top_base_hoodie: 1,
+      top_base_zip: 1,
+      bottom_base_khaki: 1,
+      bottom_base_denim: 1,
+      shoes_base_brown: 1,
+      shoes_base_tan: 1,
       top_starter_polo: 1,
       bottom_starter_chinos: 1,
       shoes_starter_sneakers: 1,
@@ -71,6 +96,8 @@ export function createInitialPersistentState() {
       mailbox_red: 1,
     },
     unlockedHairstyles: [
+      'tousled',
+      'low_pigtails',
       'short_crop',
       'cozy_bob',
       'side_part',
@@ -89,7 +116,7 @@ export function createInitialPersistentState() {
         { instanceId: 'start_path_1', itemId: 'garden_stone_path', x: 5, y: 3, variantIndex: 0 },
         { instanceId: 'start_path_2', itemId: 'garden_stone_path', x: 5, y: 4, variantIndex: 0 },
         { instanceId: 'start_path_3', itemId: 'garden_stone_path', x: 5, y: 5, variantIndex: 0 },
-        { instanceId: 'start_sapling', itemId: 'garden_sapling', x: 2, y: 5, variantIndex: 0 },
+        { instanceId: 'start_sapling', itemId: 'garden_sapling', x: 2, y: 5, variantIndex: 0, growth: 0 },
       ],
     },
     plotTier: {
@@ -107,36 +134,14 @@ export function createInitialPersistentState() {
       wallpaper: 'wall_cream',
       flooring: 'floor_honey_oak',
     },
-    avatar: {
-      appearance: {
-        skinTone: 'peach',
-        hairStyle: 'short_crop',
-        hairColor: 'espresso',
-        eyeStyle: 'bright',
-        blush: 'peach',
-      },
-      equipped: {
-        hat: null,
-        glasses: null,
-        top: 'top_starter_polo',
-        bottom: 'bottom_starter_chinos',
-        shoes: 'shoes_starter_sneakers',
-        bag: null,
-        handheld: null,
-        fullBody: null,
-      },
-      equippedVariants: {
-        top_starter_polo: 0,
-        bottom_starter_chinos: 0,
-        shoes_starter_sneakers: 0,
-      },
-    },
+    avatar: characterAvatar(CHARACTERS[0]),
   };
 }
 
 function pickPersistedState(state) {
   return {
     studentName: state.studentName,
+    character: state.character,
     plotId: state.plotId,
     coins: state.coins,
     loginStreak: state.loginStreak,
@@ -145,6 +150,10 @@ function pickPersistedState(state) {
     lastStudyActionDate: state.lastStudyActionDate,
     wateredPlotsToday: state.wateredPlotsToday,
     moduleProgress: state.moduleProgress,
+    waterCan: state.waterCan,
+    storedGrowth: state.storedGrowth,
+    dailyJobs: state.dailyJobs,
+    bot: state.bot,
     unlockedTrophies: state.unlockedTrophies,
     inventory: state.inventory,
     unlockedHairstyles: state.unlockedHairstyles,
@@ -165,9 +174,38 @@ function saveToStorage(state) {
   }
 }
 
-function mergeWithDefaults(raw) {
+const OLD_LOOK = { skinTone: 'peach', hairStyle: 'short_crop', hairColor: 'espresso', eyeStyle: 'bright', blush: 'peach' };
+const OLD_STARTERS = {
+  top: ['top_starter_polo', 'top_base_hoodie'],
+  bottom: ['bottom_starter_chinos', 'bottom_base_khaki'],
+  shoes: ['shoes_starter_sneakers', 'shoes_base_brown'],
+};
+
+// Saves from before Alex and Chloe: anything the student chose stays. Only the untouched
+// starter look and starter clothes change to Alex's.
+function upgradeAvatar(raw) {
+  if (raw.character !== undefined || !raw.avatar) return raw;
+  const { appearance = {}, equipped = {}, equippedVariants = {} } = raw.avatar;
+  const untouched = Object.entries(OLD_LOOK).every(([k, v]) => (appearance[k] ?? v) === v);
+  const worn = { ...equipped };
+  for (const [slot, [before, after]] of Object.entries(OLD_STARTERS)) {
+    if (worn[slot] === before && !equippedVariants[before]) worn[slot] = after;
+  }
+  return {
+    ...raw,
+    character: 'custom',
+    avatar: {
+      appearance: untouched ? { ...CHARACTERS[0].appearance } : { nose: 'button', ...appearance },
+      equipped: worn,
+      equippedVariants,
+    },
+  };
+}
+
+function mergeWithDefaults(save) {
   const base = createInitialPersistentState();
-  if (!raw || typeof raw !== 'object') return base;
+  if (!save || typeof save !== 'object') return base;
+  const raw = upgradeAvatar(save);
   return {
     ...base,
     ...raw,
@@ -284,9 +322,51 @@ function evaluateTrophies(state) {
   return { working, newlyUnlocked };
 }
 
+const addWater = (state, n) => Math.min(WATER_MAX, (state.waterCan ?? 0) + n);
+
+// Starts a new day once: fresh jobs, Pip's questions reset, and a minimum of water in the can.
+function rollOverDay(state) {
+  const today = getLocalDateKey();
+  if (state.dailyJobs?.date === today) return state;
+  return {
+    ...state,
+    dailyJobs: createDailyJobs(state, today),
+    bot: { date: today, askedToday: [], missed: state.bot?.missed || [] },
+    waterCan: Math.max(state.waterCan ?? 0, WATER_DAILY_MIN),
+  };
+}
+
+// Marks today's job of this type as done and pays it. `jobFlash` drives the on-screen notice.
+function progressJob(state, type) {
+  const next = rollOverDay(state);
+  const job = next.dailyJobs.jobs.find((j) => j.type === type && !j.done);
+  if (!job) return next;
+  const jobs = next.dailyJobs.jobs.map((j) => (j === job ? { ...j, done: true } : j));
+  const allDone = jobs.every((j) => j.done);
+  const coins = JOB_COINS + (allDone ? JOB_BONUS : 0);
+  return {
+    ...next,
+    coins: next.coins + coins,
+    dailyJobs: { ...next.dailyJobs, jobs },
+    jobFlash: { id: Date.now(), type, coins, allDone },
+  };
+}
+
 const initialPersisted = loadFromStorage();
 
-export const useGameStore = create((set, get) => ({
+export const useGameStore = create((set, get) => {
+  // Shared tail for new actions: trophies, save, publish.
+  const commit = (updated) => {
+    const { working, newlyUnlocked } = evaluateTrophies(updated);
+    saveToStorage(working);
+    set((state) => ({
+      ...pickPersistedState(working),
+      jobFlash: working.jobFlash ?? state.jobFlash,
+      trophyToastQueue: [...state.trophyToastQueue, ...newlyUnlocked],
+    }));
+  };
+
+  return {
   ...initialPersisted,
 
   // Transient UI state
@@ -297,15 +377,113 @@ export const useGameStore = create((set, get) => ({
   },
   activeModal: null,
   selectedModuleCode: null,
+  moduleTab: 'notes',
   isDecorating: false,
   selectedDecorItemId: null,
   selectedDecorVariant: 0,
   trophyToastQueue: [],
   actionToast: null,
   visitState: null,
+  jobFlash: null,
+  plantFx: null,
+  skyMode: 'auto',
+
+  setSkyMode: (skyMode) => set({ skyMode }),
+  clearJobFlash: () => set({ jobFlash: null }),
+
+  startDay: () => {
+    const state = get();
+    const next = rollOverDay(state);
+    if (next !== state) commit(next);
+  },
+
+  waterPlant: (instanceId) => {
+    const state = rollOverDay(get());
+    if (state.visitState) return { ok: false, reason: 'Visiting a plot.' };
+    const today = getLocalDateKey();
+    const plant = state.placedItems.garden.find((p) => p.instanceId === instanceId);
+    if (!plant || !isPlant(plant.itemId)) return { ok: false, reason: 'Not a plant.' };
+    if (plant.wateredOn === today) {
+      return { ok: false, reason: 'Already watered today. It will be thirsty again tomorrow.' };
+    }
+    if ((state.waterCan ?? 0) < 1) {
+      return {
+        ok: false,
+        reason: 'Your watering can is empty. Read a card or answer a question to refill it.',
+      };
+    }
+    const before = growthOf(plant);
+    const after = Math.min(GROWTH_MAX, before + 1);
+    const bloomed = after === GROWTH_MAX && before < GROWTH_MAX;
+    const coinsEarned = bloomed
+      ? GROWTH_COINS.bloom
+      : before === GROWTH_MAX
+      ? GROWTH_COINS.tend
+      : GROWTH_COINS.step;
+    commit(
+      progressJob(
+        {
+          ...state,
+          coins: state.coins + coinsEarned,
+          waterCan: state.waterCan - 1,
+          placedItems: {
+            ...state.placedItems,
+            garden: state.placedItems.garden.map((p) =>
+              p.instanceId === instanceId ? { ...p, growth: after, wateredOn: today } : p
+            ),
+          },
+        },
+        'water'
+      )
+    );
+    set({ plantFx: { id: Date.now(), instanceId, bloomed } });
+    play(bloomed ? 'bloom' : 'water');
+    return { ok: true, coinsEarned, growth: after, bloomed };
+  },
+
+  answerBot: (questionId, correct) => {
+    const state = rollOverDay(get());
+    const bot = state.bot;
+    if (bot.askedToday.length >= BOT_DAILY_QUESTIONS || bot.askedToday.includes(questionId)) {
+      return { ok: false, coinsEarned: 0 };
+    }
+    const missed = bot.missed.filter((id) => id !== questionId);
+    const coinsEarned = correct ? BOT_COINS : 0;
+    commit(
+      progressJob(
+        {
+          ...state,
+          coins: state.coins + coinsEarned,
+          waterCan: correct ? addWater(state, 1) : state.waterCan,
+          bot: {
+            ...bot,
+            askedToday: [...bot.askedToday, questionId],
+            missed: correct ? missed : [...missed, questionId],
+          },
+        },
+        'bot'
+      )
+    );
+    play(correct ? 'good' : 'bad');
+    return { ok: true, coinsEarned };
+  },
+
+  rotatePlacedItem: (zone, instanceId) => {
+    const state = get();
+    if (state.visitState) return;
+    commit({
+      ...state,
+      placedItems: {
+        ...state.placedItems,
+        [zone]: (state.placedItems[zone] || []).map((p) =>
+          p.instanceId === instanceId ? { ...p, rot: ((p.rot || 0) + 1) % 4 } : p
+        ),
+      },
+    });
+  },
 
   setActiveZone: (zone) =>
-    set((state) => ({
+    set((state) => (zone === state.activeZone ? {} : {
       activeZone: zone,
       selectedDecorItemId: null,
       avatarPos: {
@@ -343,6 +521,7 @@ export const useGameStore = create((set, get) => ({
     set({
       activeModal: modalName,
       ...(extra.moduleCode !== undefined ? { selectedModuleCode: extra.moduleCode } : {}),
+      moduleTab: extra.tab || 'notes',
     }),
 
   closeModal: () => set({ activeModal: null }),
@@ -371,9 +550,42 @@ export const useGameStore = create((set, get) => ({
       trophyToastQueue: state.trophyToastQueue.slice(1),
     })),
 
+  chooseCharacter: (id, name = '') => {
+    const character = CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
+    const state = get();
+    commit({
+      ...state,
+      character: character.id,
+      studentName: name.trim().slice(0, 24) || character.name,
+      avatar: characterAvatar(character),
+    });
+    set({ activeModal: null });
+    get().checkDailyLoginOnBoot();
+  },
+
+  addCoins: (amount) => {
+    const state = get();
+    commit({ ...state, coins: state.coins + amount });
+  },
+
+  // Buys whatever is missing from a complete outfit, then puts it on.
+  wearLook: (look) => {
+    const missing = look.items.filter(([id]) => !(get().inventory[id] > 0)).map(([id]) => CATALOG_BY_ID[id]);
+    const price = missing.reduce((sum, item) => sum + item.price, 0);
+    if (get().coins < price) return { ok: false, reason: `You need ${price - get().coins} more Coins.` };
+    missing.forEach((item) => get().buyCatalogItem(item.id));
+    const state = get();
+    commit({ ...state, avatar: lookAvatar(state.avatar, look) });
+    return { ok: true, price };
+  },
+
   checkDailyLoginOnBoot: () => {
     const state = get();
     if (state.visitState) return;
+    if (!state.character) {
+      set({ activeModal: 'character' });
+      return;
+    }
     const today = getLocalDateKey();
     if (state.lastLoginDate !== today) {
       set({ activeModal: 'daily' });
@@ -452,6 +664,7 @@ export const useGameStore = create((set, get) => ({
     const updated = {
       ...state,
       coins: state.coins + coinsEarned,
+      waterCan: addWater(state, 1),
       moduleProgress: {
         ...state.moduleProgress,
         [moduleCode]: {
@@ -461,10 +674,11 @@ export const useGameStore = create((set, get) => ({
       },
     };
 
-    const { working, newlyUnlocked } = evaluateTrophies(updated);
+    const { working, newlyUnlocked } = evaluateTrophies(progressJob(updated, 'read'));
     saveToStorage(working);
     set({
       ...pickPersistedState(working),
+      jobFlash: working.jobFlash ?? state.jobFlash,
       trophyToastQueue: [...state.trophyToastQueue, ...newlyUnlocked],
     });
     return { firstTime: true, coinsEarned };
@@ -490,6 +704,7 @@ export const useGameStore = create((set, get) => ({
     const updated = {
       ...state,
       coins: state.coins + coinsEarned,
+      waterCan: addWater(state, correctCount),
       lastStudyActionDate: today,
       moduleProgress: {
         ...state.moduleProgress,
@@ -502,10 +717,11 @@ export const useGameStore = create((set, get) => ({
       },
     };
 
-    const { working, newlyUnlocked } = evaluateTrophies(updated);
+    const { working, newlyUnlocked } = evaluateTrophies(scorePct >= 60 ? progressJob(updated, 'quiz') : updated);
     saveToStorage(working);
     set({
       ...pickPersistedState(working),
+      jobFlash: working.jobFlash ?? state.jobFlash,
       trophyToastQueue: [...state.trophyToastQueue, ...newlyUnlocked],
     });
 
@@ -536,6 +752,7 @@ export const useGameStore = create((set, get) => ({
     const updated = {
       ...state,
       coins: state.coins + coinsEarned,
+      waterCan: addWater(state, 2),
       lastStudyActionDate: today,
       moduleProgress: {
         ...state.moduleProgress,
@@ -546,10 +763,11 @@ export const useGameStore = create((set, get) => ({
       },
     };
 
-    const { working, newlyUnlocked } = evaluateTrophies(updated);
+    const { working, newlyUnlocked } = evaluateTrophies(progressJob(updated, 'challenge'));
     saveToStorage(working);
     set({
       ...pickPersistedState(working),
+      jobFlash: working.jobFlash ?? state.jobFlash,
       trophyToastQueue: [...state.trophyToastQueue, ...newlyUnlocked],
     });
 
@@ -741,19 +959,28 @@ export const useGameStore = create((set, get) => ({
       y,
       variantIndex,
     };
+    // A plant taken out of storage keeps the growth it had when it was put away.
+    const storedGrowth = { ...(state.storedGrowth || {}) };
+    if (isPlant(itemId)) {
+      const [saved, ...rest] = storedGrowth[itemId] || [];
+      Object.assign(newEntry, saved || { growth: 0 });
+      storedGrowth[itemId] = rest;
+    }
 
     const updated = {
       ...state,
+      storedGrowth,
       placedItems: {
         ...state.placedItems,
         [zone]: [...currentPlaced, newEntry],
       },
     };
 
-    const { working, newlyUnlocked } = evaluateTrophies(updated);
+    const { working, newlyUnlocked } = evaluateTrophies(progressJob(updated, 'decorate'));
     saveToStorage(working);
     set({
       ...pickPersistedState(working),
+      jobFlash: working.jobFlash ?? state.jobFlash,
       trophyToastQueue: [...state.trophyToastQueue, ...newlyUnlocked],
     });
     return true;
@@ -815,8 +1042,16 @@ export const useGameStore = create((set, get) => ({
     if (CATALOG_BY_ID[target.itemId]?.isCoreStation) {
       return false;
     }
+    const storedGrowth = { ...(state.storedGrowth || {}) };
+    if (isPlant(target.itemId)) {
+      storedGrowth[target.itemId] = [
+        ...(storedGrowth[target.itemId] || []),
+        { growth: growthOf(target), ...(target.wateredOn ? { wateredOn: target.wateredOn } : {}) },
+      ];
+    }
     const updated = {
       ...state,
+      storedGrowth,
       placedItems: {
         ...state.placedItems,
         [zone]: list.filter((p) => p.instanceId !== instanceId),
@@ -853,7 +1088,7 @@ export const useGameStore = create((set, get) => ({
     set({
       visitState: null,
       activeZone: 'indoor',
-      activeModal: null,
+      activeModal: get().character ? null : 'character',
     });
   },
 
@@ -906,7 +1141,7 @@ export const useGameStore = create((set, get) => ({
       if (!parsed || typeof parsed !== 'object' || !parsed.moduleProgress) {
         return { ok: false, reason: 'Invalid save JSON format.' };
       }
-      const merged = mergeWithDefaults(parsed);
+      const merged = rollOverDay(mergeWithDefaults(parsed));
       saveToStorage(merged);
       set({
         ...merged,
@@ -921,15 +1156,16 @@ export const useGameStore = create((set, get) => ({
   },
 
   resetProgress: () => {
-    const fresh = createInitialPersistentState();
+    const fresh = rollOverDay(createInitialPersistentState());
     saveToStorage(fresh);
     set({
       ...fresh,
       activeZone: 'indoor',
-      activeModal: null,
+      activeModal: 'character',
       isDecorating: false,
       trophyToastQueue: [],
       visitState: null,
     });
   },
-}));
+  };
+});

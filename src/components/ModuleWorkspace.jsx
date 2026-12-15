@@ -1,24 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ArrowLeft,
-  Award,
-  BookOpenCheck,
-  CheckCircle2,
-  Coins,
-  HelpCircle,
-  Lightbulb,
-  Wrench,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 import { MODULES_BY_CODE } from '../data/modules/index.js';
 import { useGameStore } from '../state/useGameStore.js';
 import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import { Coins, MathText, Sheet, bookColor } from './ui.jsx';
 
 export default function ModuleWorkspace() {
   const {
     activeModal,
     selectedModuleCode,
+    moduleTab,
     closeModal,
     openModal,
     moduleProgress,
@@ -44,7 +35,7 @@ export default function ModuleWorkspace() {
   const [challengeOutcome, setChallengeOutcome] = useState(null);
 
   useEffect(() => {
-    setActiveTab('notes');
+    setActiveTab(moduleTab || 'notes');
     setSelectedCardIdx(0);
     setQuizAnswers({});
     setShowHints({});
@@ -52,7 +43,7 @@ export default function ModuleWorkspace() {
     setChallengeChoices({});
     setChallengeSubmitted(false);
     setChallengeOutcome(null);
-  }, [selectedModuleCode, activeModal]);
+  }, [selectedModuleCode, activeModal, moduleTab]);
 
   if (activeModal !== 'module' || !mod) return null;
 
@@ -69,7 +60,7 @@ export default function ModuleWorkspace() {
   const handleReadCard = () => {
     const res = markCardRead(mod.code, activeCard.id);
     if (res.firstTime) {
-      showActionToast(`Studied "${activeCard.title}" (+${res.coinsEarned} Coins)`);
+      showActionToast(`Notes finished. +${res.coinsEarned} Coins and 1 water.`);
     }
   };
 
@@ -92,9 +83,6 @@ export default function ModuleWorkspace() {
     }
     const res = submitQuizAttempt(mod.code, correctCount, mod.quizzes.length);
     setQuizResult({ ...res, correctCount, totalCount: mod.quizzes.length });
-    showActionToast(
-      `Quiz submitted: ${correctCount}/${mod.quizzes.length} (+${res.coinsEarned} Coins)`
-    );
   };
 
   const activeChallenge = mod.challenges[0];
@@ -106,358 +94,266 @@ export default function ModuleWorkspace() {
     if (allCorrect) {
       const res = completeChallenge(mod.code, activeChallenge.coinReward);
       setChallengeOutcome({ ok: true, ...res });
-      showActionToast(
-        `Applied Challenge solved! (+${res.coinsEarned} Coins)`
-      );
     } else {
       setChallengeOutcome({ ok: false });
     }
   };
 
-  const milestonesDone =
-    Math.min(mp.readCards.length, mod.contentCards.length) +
-    (mp.quizCompleted ? 1 : 0) +
-    (mp.challengeCompleted ? 1 : 0);
-  const totalMilestones = mod.contentCards.length + 2;
+  const color = bookColor(mod);
+  const nextUnread = mod.contentCards.findIndex((c, i) => i !== selectedCardIdx && !mp.readCards.includes(c.id));
+  const cardsRead = Math.min(mp.readCards.length, mod.contentCards.length);
+  const tabs = [
+    ['notes', 'Notes', cardsRead === mod.contentCards.length],
+    ['quiz', 'Quiz', mp.quizCompleted],
+    ['challenge', 'Challenge', mp.challengeCompleted],
+  ];
+  const goTab = (id) => {
+    setActiveTab(id);
+    document.getElementById('module-body')?.scrollTo(0, 0);
+  };
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${mod.code} Workspace`}
-    >
-      <div className="cozy-panel flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl">
-        {/* Header */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#D9C7AC] px-5 py-4"
-          style={{ backgroundColor: mod.accentColor }}
+    <Sheet
+      label={`${mod.code} ${mod.title}`}
+      tone={color}
+      onClose={closeModal}
+      closeId="btn-close-module"
+      width="max-w-[860px]"
+      title={
+        <>
+          <span className="block text-lg font-semibold opacity-90">{mod.code}</span>
+          {mod.title}
+        </>
+      }
+      headExtra={
+        <button
+          id="btn-back-to-bookshelf"
+          type="button"
+          onClick={() => openModal('bookshelf')}
+          aria-label="Back to the bookshelf"
+          className="flex h-11 items-center gap-2 rounded-full bg-white/20 px-3 font-display font-semibold hover:bg-white/30"
         >
-          <div className="flex items-center gap-3">
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <span className="max-sm:hidden">Books</span>
+        </button>
+      }
+    >
+      <div className="flex items-center gap-3 border-b-2 border-mist px-4 py-2.5 sm:px-6">
+        <div className="scroll-row gap-1" role="tablist" aria-label="Parts of this book">
+          {tabs.map(([id, label, done]) => (
             <button
-              id="btn-back-to-bookshelf"
+              key={id}
+              id={`tab-module-${id}`}
               type="button"
-              onClick={() => openModal('bookshelf')}
-              className="cozy-btn flex items-center gap-1 rounded-xl border border-black/15 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#2D2A26]"
+              role="tab"
+              aria-selected={activeTab === id}
+              onClick={() => goTab(id)}
+              className="tab"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Shelf</span>
+              {label}
+              {done && <CheckCircle2 className="h-5 w-5 fill-leaf text-white" aria-label="done" />}
             </button>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <span
-                  className="rounded-lg px-2.5 py-0.5 font-mono-tech text-xs font-extrabold"
-                  style={{ backgroundColor: mod.spineColor, color: mod.spineTextColor }}
-                >
-                  {mod.code}
-                </span>
-                <span className="text-xs font-extrabold text-[#4B443B]">
-                  {milestonesDone}/{totalMilestones} Mastery Milestones
-                </span>
-                {isMastered && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-yellow-400 bg-yellow-100 px-2.5 py-0.5 text-[11px] font-extrabold text-yellow-950">
-                    <Award className="h-3.5 w-3.5 text-yellow-600" />
-                    Gold Mastered!
-                  </span>
-                )}
-              </div>
-              <h2 className="mt-0.5 font-display text-lg font-bold text-[#2D2A26] sm:text-xl">
-                {mod.title}
-              </h2>
-            </div>
-          </div>
-
-          <button
-            id="btn-close-module"
-            type="button"
-            onClick={closeModal}
-            className="rounded-xl border border-black/15 bg-white p-2 text-[#4B443B] hover:bg-stone-50"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          ))}
         </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6D7C1] bg-[#FAF4E8] px-5 py-2.5">
-          <div className="flex flex-wrap gap-2">
-            <button
-              id="tab-module-notes"
-              type="button"
-              onClick={() => setActiveTab('notes')}
-              className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
-                activeTab === 'notes'
-                  ? 'bg-[#8C5E3C] text-white shadow-sm'
-                  : 'bg-white text-[#5C442E] hover:bg-[#F3E8D3]'
-              }`}
-            >
-              <BookOpenCheck className="h-4 w-4" />
-              <span>Study Notes ({mp.readCards.length}/2)</span>
-            </button>
-
-            <button
-              id="tab-module-quiz"
-              type="button"
-              onClick={() => setActiveTab('quiz')}
-              className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
-                activeTab === 'quiz'
-                  ? 'bg-[#8C5E3C] text-white shadow-sm'
-                  : 'bg-white text-[#5C442E] hover:bg-[#F3E8D3]'
-              }`}
-            >
-              <HelpCircle className="h-4 w-4" />
-              <span>
-                Module Quiz ({mod.quizzes.length} Qs) {mp.quizCompleted ? '✓' : ''}
-              </span>
-            </button>
-
-            <button
-              id="tab-module-challenge"
-              type="button"
-              onClick={() => setActiveTab('challenge')}
-              className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
-                activeTab === 'challenge'
-                  ? 'bg-[#8C5E3C] text-white shadow-sm'
-                  : 'bg-white text-[#5C442E] hover:bg-[#F3E8D3]'
-              }`}
-            >
-              <Wrench className="h-4 w-4" />
-              <span>Applied Challenge {mp.challengeCompleted ? '✓' : ''}</span>
-            </button>
-          </div>
-
-          <div className="hidden items-center gap-2 rounded-xl border border-[#DFC9AE] bg-white px-2.5 py-1 sm:flex">
-            <ItemSpriteSvg itemId={mod.masteryItemId} size={22} />
-            <span className="text-[11px] font-bold text-[#6B4428]">
-              Gold Reward: {mod.masteryItemName}
-            </span>
-          </div>
+        <div className="ml-auto flex items-center gap-2 text-sm leading-tight text-ink-soft max-md:hidden">
+          <ItemSpriteSvg itemId={mod.masteryItemId} size={40} />
+          <span className="max-w-44">
+            {isMastered ? 'You won the ' : 'Finish all to win the '}
+            {mod.masteryItemName}
+          </span>
         </div>
+      </div>
 
-        {/* Workspace Content */}
-        <div className="flex-1 overflow-y-auto p-5">
-          {/* TAB 1: STUDY NOTES */}
-          {activeTab === 'notes' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                {mod.contentCards.map((card, idx) => {
-                  const isRead = mp.readCards.includes(card.id);
-                  return (
-                    <button
-                      key={card.id}
-                      id={`btn-study-card-${idx + 1}`}
-                      type="button"
-                      onClick={() => setSelectedCardIdx(idx)}
-                      className={`flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
-                        selectedCardIdx === idx
-                          ? 'border-[#8C5E3C] bg-[#FAF0E1] text-[#2D2A26]'
-                          : 'border-[#E6D7C1] bg-white text-[#6E6356] hover:bg-[#FAF6EE]'
-                      }`}
-                    >
-                      <span>Card {idx + 1}: {card.tag}</span>
-                      {isRead && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="paper-card-texture rounded-2xl border-2 border-[#DFC9AE] p-5 shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <span className="inline-block rounded-full bg-[#EFE4D1] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#6B4428]">
-                      {activeCard.tag}
-                    </span>
-                    <h3 className="mt-1.5 font-display text-xl font-bold text-[#2D2A26]">
-                      {activeCard.title}
-                    </h3>
-                    <p className="text-xs font-bold text-[#756A5E]">{activeCard.subtitle}</p>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-sm font-semibold leading-relaxed text-[#3B3630]">
-                  {activeCard.summary}
-                </p>
-
-                <ul className="mt-4 space-y-2.5">
-                  {activeCard.keyPoints.map((pt, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-2.5 rounded-xl border border-[#EDE3D2] bg-white/85 px-3.5 py-2.5 text-sm font-semibold text-[#2D2A26]"
-                    >
-                      <span
-                        className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: mod.spineColor }}
-                      />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {activeCard.formula && (
-                  <div className="mt-4 rounded-2xl border-2 border-slate-700/15 bg-slate-900 p-4 text-slate-100">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
-                      {activeCard.formula.label}
-                    </div>
-                    <div className="mt-1 font-mono-tech text-base font-bold text-amber-300">
-                      {activeCard.formula.expression}
-                    </div>
-                    <div className="mt-1 text-xs font-medium text-slate-300">
-                      {activeCard.formula.notes}
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8DBC6] pt-4">
-                  <span className="text-xs font-bold text-[#6E6356]">
-                    {cardAlreadyRead
-                      ? 'Card completed! Your studio notebook recorded this concept.'
-                      : 'Finish reading this concept card to claim your first-read Coin bonus.'}
-                  </span>
-
+      <div id="module-body" className="flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+        {activeTab === 'notes' && (
+          <article className="max-w-[68ch]">
+            {mod.contentCards.length > 1 && (
+              <div className="mb-5 flex flex-wrap gap-2">
+                {mod.contentCards.map((card, idx) => (
                   <button
-                    id="btn-complete-study-card"
+                    key={card.id}
+                    id={`btn-study-card-${idx + 1}`}
                     type="button"
-                    disabled={cardAlreadyRead}
-                    onClick={handleReadCard}
-                    className={`cozy-btn flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold ${
-                      cardAlreadyRead
-                        ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 cursor-default'
-                        : 'border border-[#47734A] bg-[#5E8C61] text-white hover:bg-[#507A53]'
-                    }`}
+                    aria-pressed={selectedCardIdx === idx}
+                    onClick={() => setSelectedCardIdx(idx)}
+                    className="choice flex min-h-11 items-center gap-2 px-3.5 font-display font-semibold"
                   >
-                    {cardAlreadyRead ? (
-                      <>
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Card Completed (+15 Claimed)</span>
-                      </>
-                    ) : (
-                      <>
-                        <Coins className="h-4 w-4 text-yellow-300" />
-                        <span>Complete Study Card (+15 Coins)</span>
-                      </>
+                    {card.tag}
+                    {mp.readCards.includes(card.id) && (
+                      <CheckCircle2 className="h-5 w-5 fill-leaf text-white" aria-label="read" />
                     )}
                   </button>
+                ))}
+              </div>
+            )}
+            <h3 className="text-2xl sm:text-[28px]">{activeCard.title}</h3>
+            <p className="mt-3 text-lg leading-relaxed">
+              <MathText>{activeCard.summary}</MathText>
+            </p>
+            <ul className="mt-5 space-y-3.5">
+              {activeCard.keyPoints.map((pt, i) => (
+                <li key={i} className="flex gap-3 text-[17px] leading-relaxed">
+                  <span className="mt-[0.6em] h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                  <span>
+                    <MathText>{pt}</MathText>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {activeCard.formula && (
+              <figure
+                className="mt-6 rounded-2xl px-5 py-5 sm:px-6"
+                style={{ backgroundColor: `color-mix(in oklab, ${mod.spineColor} 14%, white)` }}
+              >
+                <figcaption className="text-base">{activeCard.formula.label}</figcaption>
+                <p className="my-2 font-display text-[22px] font-semibold leading-snug sm:text-[28px]">
+                  <MathText>{activeCard.formula.expression}</MathText>
+                </p>
+                <p className="text-base text-ink-soft">
+                  <MathText>{activeCard.formula.notes}</MathText>
+                </p>
+              </figure>
+            )}
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              {!cardAlreadyRead ? (
+                <button id="btn-complete-study-card" type="button" onClick={handleReadCard} className="btn btn-go">
+                  I’ve read this <Coins n={15} plus />
+                </button>
+              ) : nextUnread >= 0 ? (
+                <button type="button" onClick={() => { setSelectedCardIdx(nextUnread); goTab('notes'); }} className="btn btn-go">
+                  Next: {mod.contentCards[nextUnread].tag}
+                </button>
+              ) : (
+                <button type="button" onClick={() => goTab(mp.quizCompleted ? 'challenge' : 'quiz')} className="btn btn-go">
+                  {mp.quizCompleted ? 'Go to the challenge' : 'Go to the quiz'}
+                </button>
+              )}
+            </div>
+          </article>
+        )}
+
+        {activeTab === 'quiz' && (
+          <form onSubmit={handleSubmitQuiz} className="max-w-[68ch]">
+            {quizResult ? (
+              <div role="status" className={`mb-7 rounded-2xl p-5 ${quizResult.passed ? 'bg-leaf-pale' : 'bg-sun-pale'}`}>
+                <h3 className="text-2xl">
+                  {quizResult.correctCount} of {quizResult.totalCount} right
+                </h3>
+                <p className="mt-1">
+                  {quizResult.passed
+                    ? 'You passed. '
+                    : 'You need 60% to pass. Read the explanations below, then try again. '}
+                  You earned <Coins n={quizResult.coinsEarned} />
+                  {quizResult.masteryBonus > 0 && `, including ${quizResult.masteryBonus} for a top score`}.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    id="btn-retake-quiz"
+                    type="button"
+                    onClick={() => {
+                      setQuizAnswers({});
+                      setQuizResult(null);
+                      goTab('quiz');
+                    }}
+                    className={`btn ${quizResult.passed ? 'btn-quiet !bg-white' : 'btn-go'}`}
+                  >
+                    Try again
+                  </button>
+                  {quizResult.passed && !mp.challengeCompleted && (
+                    <button type="button" onClick={() => goTab('challenge')} className="btn btn-go">
+                      Go to the challenge
+                    </button>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            ) : (
+              <p className="mb-6 text-ink-soft">
+                10 Coins for trying, 15 for each right answer, 30 more for 80% or above.
+                {mp.bestQuizScore > 0 && ` Your best so far is ${mp.bestQuizScore}%.`}
+              </p>
+            )}
 
-          {/* TAB 2: MODULE QUIZ */}
-          {activeTab === 'quiz' && (
-            <form onSubmit={handleSubmitQuiz} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DFC9AE] bg-[#FAF4E8] px-4 py-3 text-xs font-bold text-[#5C442E]">
-                <span>
-                  Rewards: +10 Base + 15 per correct answer (+30 Mastery Bonus at ≥ 80% score)
-                </span>
-                {mp.bestQuizScore > 0 && (
-                  <span className="rounded-full bg-white px-2.5 py-0.5 font-extrabold text-[#2F5A33]">
-                    Best Score: {mp.bestQuizScore}%
-                  </span>
-                )}
-              </div>
-
+            <ol className="space-y-8">
               {mod.quizzes.map((q, qIdx) => {
                 const isSubmitted = Boolean(quizResult);
                 const isCorrect = isSubmitted && evaluateQuizAnswer(q, quizAnswers[q.id]);
-
                 return (
-                  <div
-                    key={q.id}
-                    className={`rounded-2xl border-2 bg-white p-4 shadow-xs ${
-                      isSubmitted
-                        ? isCorrect
-                          ? 'border-emerald-400 bg-emerald-50/30'
-                          : 'border-rose-300 bg-rose-50/30'
-                        : 'border-[#E6D7C1]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-lg bg-[#F3E9D8] px-2.5 py-0.5 text-[11px] font-extrabold text-[#6B4428]">
-                        Question {qIdx + 1} • {q.type === 'numeric' ? 'Calculation' : 'Concept'}
+                  <li key={q.id}>
+                    <div className="flex gap-3">
+                      <span className="font-display text-2xl font-extrabold leading-tight" style={{ color }}>
+                        {qIdx + 1}
                       </span>
-                      {isSubmitted && (
-                        <span
-                          className={`inline-flex items-center gap-1 text-xs font-extrabold ${
-                            isCorrect ? 'text-emerald-700' : 'text-rose-700'
-                          }`}
-                        >
-                          {isCorrect ? (
-                            <>
-                              <CheckCircle2 className="h-4 w-4" /> Correct (+15)
-                            </>
-                          ) : (
-                            <>
-                              <XCircle className="h-4 w-4" /> Review Note
-                            </>
-                          )}
-                        </span>
-                      )}
+                      <p id={`q-${q.id}`} className="pt-0.5 text-lg font-semibold leading-snug">
+                        <MathText>{q.question}</MathText>
+                      </p>
                     </div>
 
-                    <p className="mt-2 text-sm font-bold text-[#2D2A26]">{q.question}</p>
-
                     {q.type === 'numeric' ? (
-                      <div className="mt-3 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <input
-                            id={`quiz-input-${q.id}`}
-                            type="number"
-                            step="any"
-                            disabled={isSubmitted}
-                            value={quizAnswers[q.id] ?? ''}
-                            onChange={(e) =>
-                              setQuizAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
-                            }
-                            placeholder="Enter numeric value..."
-                            className="w-48 rounded-xl border-2 border-[#D8C5AA] bg-[#FAF6EE] px-3 py-2 font-mono-tech text-sm font-bold text-[#2D2A26] focus:border-[#8C5E3C] focus:outline-none"
-                          />
-                          <span className="rounded-lg bg-[#EFE4D1] px-2.5 py-1.5 font-mono-tech text-xs font-bold text-[#5C442E]">
-                            {q.unit}
-                          </span>
-                          {q.hint && !isSubmitted && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setShowHints((prev) => ({ ...prev, [q.id]: !prev[q.id] }))
-                              }
-                              className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 hover:underline"
-                            >
-                              <Lightbulb className="h-3.5 w-3.5" />
-                              <span>{showHints[q.id] ? 'Hide Hint' : 'Show Formula Hint'}</span>
-                            </button>
-                          )}
-                        </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <input
+                          id={`quiz-input-${q.id}`}
+                          aria-labelledby={`q-${q.id}`}
+                          type="number"
+                          step="any"
+                          inputMode="decimal"
+                          disabled={isSubmitted}
+                          value={quizAnswers[q.id] ?? ''}
+                          onChange={(e) => setQuizAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                          className="field !w-40 font-display !text-xl font-semibold"
+                        />
+                        <span className="font-display text-xl font-semibold">{q.unit}</span>
+                        {q.hint && !isSubmitted && (
+                          <button
+                            type="button"
+                            onClick={() => setShowHints((prev) => ({ ...prev, [q.id]: !prev[q.id] }))}
+                            className="min-h-11 font-semibold text-sea-deep underline underline-offset-4"
+                          >
+                            {showHints[q.id] ? 'Hide the hint' : 'Show a hint'}
+                          </button>
+                        )}
                         {showHints[q.id] && !isSubmitted && (
-                          <p className="text-xs font-semibold text-amber-800">{q.hint}</p>
+                          <p className="basis-full rounded-xl bg-sun-pale px-4 py-2.5">
+                            <MathText>{q.hint}</MathText>
+                          </p>
+                        )}
+                        {isSubmitted && !isCorrect && (
+                          <p className="basis-full font-semibold">
+                            Answer: {q.expected} {q.unit}
+                          </p>
                         )}
                       </div>
                     ) : (
-                      <div className="mt-3 grid gap-2">
+                      <div className="mt-3 grid gap-2" role="radiogroup" aria-labelledby={`q-${q.id}`}>
                         {q.options.map((opt, optIdx) => {
-                          const chosen = Number(quizAnswers[q.id]) === optIdx;
-                          const rightChoice = isSubmitted && optIdx === q.correctIndex;
+                          const chosen = quizAnswers[q.id] !== undefined && Number(quizAnswers[q.id]) === optIdx;
+                          const right = isSubmitted && optIdx === q.correctIndex;
+                          const wrong = isSubmitted && chosen && !right;
                           return (
                             <label
                               key={optIdx}
-                              className={`flex cursor-pointer items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-xs font-bold transition ${
-                                rightChoice
-                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                              className={`choice flex min-h-12 items-center gap-3 px-4 py-2.5 text-[17px] leading-snug has-focus-visible:outline-3 has-focus-visible:outline-ink ${
+                                right
+                                  ? '!border-leaf !bg-leaf-pale'
+                                  : wrong
+                                  ? '!border-coral !bg-coral-pale'
                                   : chosen
-                                  ? 'border-[#8C5E3C] bg-[#FAF0E1] text-[#2D2A26]'
-                                  : 'border-[#EDE3D2] bg-[#FFFDF9] text-[#4A433A] hover:bg-[#FAF4E8]'
-                              }`}
+                                  ? '!border-sea bg-mist'
+                                  : ''
+                              } ${isSubmitted ? '' : 'cursor-pointer'}`}
                             >
                               <input
                                 type="radio"
                                 name={q.id}
                                 disabled={isSubmitted}
                                 checked={chosen}
-                                onChange={() =>
-                                  setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                                }
-                                className="accent-[#8C5E3C]"
+                                onChange={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
+                                className="h-5 w-5 shrink-0 accent-[#0b7680]"
                               />
-                              <span>{opt}</span>
+                              <span className="flex-1">
+                                <MathText>{opt}</MathText>
+                              </span>
+                              {right && <CheckCircle2 className="h-6 w-6 shrink-0 fill-leaf text-white" aria-label="Right answer" />}
+                              {wrong && <XCircle className="h-6 w-6 shrink-0 fill-coral text-white" aria-label="Your answer, not right" />}
                             </label>
                           );
                         })}
@@ -465,186 +361,132 @@ export default function ModuleWorkspace() {
                     )}
 
                     {isSubmitted && (
-                      <div className="mt-3 rounded-xl bg-[#F7EFE1] px-3 py-2 text-xs font-semibold text-[#5C442E]">
-                        <span className="font-extrabold">Explanation: </span>
-                        {q.explanation}
-                      </div>
+                      <p className="mt-3 text-[17px] leading-relaxed">
+                        <strong className={isCorrect ? 'text-leaf' : 'text-coral'}>{isCorrect ? 'Right. ' : 'Not quite. '}</strong>
+                        <MathText>{q.explanation}</MathText>
+                      </p>
                     )}
-                  </div>
+                  </li>
                 );
               })}
+            </ol>
 
-              {quizResult ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4">
-                  <div>
-                    <div className="font-display text-lg font-bold text-emerald-950">
-                      Quiz Result: {quizResult.correctCount}/{quizResult.totalCount} (
-                      {quizResult.scorePct}%)
-                    </div>
-                    <div className="text-xs font-bold text-emerald-800">
-                      Earned +{quizResult.coinsEarned} Coins (Base +{quizResult.baseCoins}, Answers +
-                      {quizResult.correctCoins}
-                      {quizResult.masteryBonus > 0
-                        ? `, ≥80% Bonus +${quizResult.masteryBonus}`
-                        : ''}
-                      )
-                    </div>
-                  </div>
-                  <button
-                    id="btn-retake-quiz"
-                    type="button"
-                    onClick={() => {
-                      setQuizAnswers({});
-                      setQuizResult(null);
-                    }}
-                    className="cozy-btn rounded-xl border border-[#8C5E3C] bg-white px-4 py-2 text-xs font-extrabold text-[#6B4428]"
-                  >
-                    Retake Quiz
-                  </button>
+            {!quizResult && (
+              <button id="btn-submit-quiz" type="submit" className="btn btn-go mt-8">
+                Check my answers
+              </button>
+            )}
+          </form>
+        )}
+
+        {activeTab === 'challenge' && activeChallenge && (
+          <div className="max-w-[68ch]">
+            <h3 className="text-2xl sm:text-[28px]">{activeChallenge.title}</h3>
+            <p className="mt-3 text-lg leading-relaxed">
+              <MathText>{activeChallenge.scenario}</MathText>
+            </p>
+            <p className="mt-2 text-ink-soft">
+              {activeChallenge.difficulty} level. Solve it to earn <Coins n={mp.challengeCompleted ? 25 : activeChallenge.coinReward} />.
+            </p>
+
+            {/* Site readings */}
+            <dl
+              className="mt-5 grid gap-x-6 gap-y-3 rounded-2xl px-5 py-4 sm:grid-cols-2"
+              style={{ backgroundColor: `color-mix(in oklab, ${mod.spineColor} 14%, white)` }}
+            >
+              {activeChallenge.telemetry.map((t) => (
+                <div key={t.label}>
+                  <dt className="text-[15px] text-ink-soft">{t.label}</dt>
+                  <dd className="font-display text-lg font-semibold leading-snug">{t.value}</dd>
                 </div>
-              ) : (
-                <div className="flex justify-end">
-                  <button
-                    id="btn-submit-quiz"
-                    type="submit"
-                    className="cozy-btn flex items-center gap-2 rounded-xl border border-[#47734A] bg-[#5E8C61] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#507A53]"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Submit Quiz Answers</span>
-                  </button>
-                </div>
-              )}
-            </form>
-          )}
+              ))}
+            </dl>
 
-          {/* TAB 3: APPLIED CHALLENGE */}
-          {activeTab === 'challenge' && activeChallenge && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border-2 border-[#D9C7AC] bg-[#FFFDF8] p-5 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900 border border-amber-300">
-                    {activeChallenge.difficulty} Field Scenario
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-3 py-0.5 text-xs font-extrabold text-yellow-900 border border-yellow-400">
-                    <Coins className="h-3.5 w-3.5 text-yellow-600" />
-                    +{activeChallenge.coinReward} Coins
-                  </span>
-                </div>
-
-                <h3 className="mt-2 font-display text-lg font-bold text-[#2D2A26]">
-                  {activeChallenge.title}
-                </h3>
-                <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#423B33]">
-                  {activeChallenge.scenario}
-                </p>
-
-                {/* Telemetry Grid */}
-                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  {activeChallenge.telemetry.map((t) => (
-                    <div
-                      key={t.label}
-                      className="rounded-xl border border-slate-700/15 bg-slate-900 px-3.5 py-2.5 text-white"
-                    >
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
-                        {t.label}
-                      </div>
-                      <div className="mt-0.5 font-mono-tech text-xs font-bold text-amber-200">
-                        {t.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+            <div className="mt-8 space-y-8">
               {activeChallenge.steps.map((step, sIdx) => {
                 const chosen = challengeChoices[sIdx];
-                const isRight = challengeSubmitted && chosen === step.correctIndex;
+                const isRight = chosen === step.correctIndex;
+                const [, heading, body] = step.prompt.match(/^Step \d+ — ([^:]+): (.+)$/s) || [null, null, step.prompt];
                 return (
-                  <div
-                    key={sIdx}
-                    className={`rounded-2xl border-2 bg-white p-4 ${
-                      challengeSubmitted
-                        ? isRight
-                          ? 'border-emerald-400'
-                          : 'border-rose-300'
-                        : 'border-[#E6D7C1]'
-                    }`}
-                  >
-                    <p className="text-sm font-extrabold text-[#2D2A26]">{step.prompt}</p>
-                    <div className="mt-2.5 grid gap-2">
+                  <section key={sIdx}>
+                    {heading && (
+                      <h4 className="font-display text-xl font-bold" style={{ color }}>
+                        Step {sIdx + 1}: {heading}
+                      </h4>
+                    )}
+                    <p className="mt-1 text-lg font-semibold leading-snug">
+                      <MathText>{body}</MathText>
+                    </p>
+                    <div className="mt-3 grid gap-2">
                       {step.options.map((opt, optIdx) => {
                         const selected = chosen === optIdx;
-                        const highlightCorrect =
-                          challengeSubmitted && optIdx === step.correctIndex;
+                        const right = challengeSubmitted && selected && isRight;
+                        const wrong = challengeSubmitted && selected && !isRight;
                         return (
                           <button
                             key={optIdx}
                             type="button"
+                            aria-pressed={selected}
                             disabled={challengeOutcome?.ok}
                             onClick={() => {
                               setChallengeSubmitted(false);
                               setChallengeChoices((prev) => ({ ...prev, [sIdx]: optIdx }));
                             }}
-                            className={`rounded-xl border-2 px-3.5 py-2.5 text-left text-xs font-bold transition ${
-                              highlightCorrect
-                                ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                                : selected
-                                ? 'border-[#8C5E3C] bg-[#FAF0E1] text-[#2D2A26]'
-                                : 'border-[#EDE3D2] bg-[#FFFDF9] text-[#4A433A] hover:bg-[#FAF4E8]'
+                            className={`choice flex min-h-12 items-center gap-3 px-4 py-2.5 text-[17px] leading-snug ${
+                              right ? '!border-leaf !bg-leaf-pale' : wrong ? '!border-coral !bg-coral-pale' : ''
                             }`}
                           >
-                            {opt}
+                            <span className="flex-1">
+                              <MathText>{opt}</MathText>
+                            </span>
+                            {right && <CheckCircle2 className="h-6 w-6 shrink-0 fill-leaf text-white" aria-label="Right" />}
+                            {wrong && <XCircle className="h-6 w-6 shrink-0 fill-coral text-white" aria-label="Not right" />}
                           </button>
                         );
                       })}
                     </div>
-
-                    {challengeSubmitted && (
-                      <div className="mt-3 rounded-xl bg-[#F7EFE1] px-3 py-2 text-xs font-semibold text-[#5C442E]">
-                        <span className="font-extrabold">Field Verdict: </span>
-                        {step.explanation}
-                      </div>
+                    {challengeSubmitted && isRight && (
+                      <p className="mt-3 text-[17px] leading-relaxed">
+                        <strong className="text-leaf">Right. </strong>
+                        <MathText>{step.explanation}</MathText>
+                      </p>
                     )}
-                  </div>
+                  </section>
                 );
               })}
+            </div>
 
+            <div className="mt-8" role="status">
               {challengeOutcome?.ok ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4">
-                  <div>
-                    <div className="font-display text-base font-bold text-emerald-950">
-                      Applied Challenge Resolved! (+{challengeOutcome.coinsEarned} Coins)
-                    </div>
-                    <div className="text-xs font-bold text-emerald-800">
-                      {challengeOutcome.firstTime
-                        ? 'First-time challenge milestone recorded toward Gold Mastery!'
-                        : 'Practice replay completed.'}
-                    </div>
-                  </div>
+                <div className="rounded-2xl bg-leaf-pale p-5">
+                  <h3 className="text-2xl">Solved</h3>
+                  <p className="mt-1">
+                    You earned <Coins n={challengeOutcome.coinsEarned} />.
+                    {!challengeOutcome.firstTime && ' Repeat solves pay less than the first.'}
+                  </p>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  {challengeSubmitted && challengeOutcome && !challengeOutcome.ok && (
-                    <span className="text-xs font-extrabold text-rose-700">
-                      One or more engineering decisions need revision — adjust your choices above and re-verify!
-                    </span>
+                <>
+                  {challengeSubmitted && challengeOutcome && (
+                    <p className="mb-3 font-semibold text-coral">
+                      Not solved yet. Change the steps marked in red and check again.
+                    </p>
                   )}
                   <button
                     id="btn-submit-challenge"
                     type="button"
                     disabled={Object.keys(challengeChoices).length < activeChallenge.steps.length}
                     onClick={handleSubmitChallenge}
-                    className="cozy-btn ml-auto flex items-center gap-2 rounded-xl border border-[#C86D51] bg-[#D97A5C] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#C86D51] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn btn-go"
                   >
-                    <Wrench className="h-4 w-4" />
-                    <span>Verify Applied Solution</span>
+                    Check my solution
                   </button>
-                </div>
+                </>
               )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </div>
+    </Sheet>
   );
 }

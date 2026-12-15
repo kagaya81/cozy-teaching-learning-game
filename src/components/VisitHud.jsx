@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Award, Droplets, Eye, Flame, Home, Trophy, X } from 'lucide-react';
+import { Droplets, LogOut, Shirt } from 'lucide-react';
 import { CATALOG_BY_ID } from '../data/catalog.js';
-import { TROPHIES_BY_ID, TROPHY_TIERS } from '../data/trophies.js';
+import { TROPHIES_BY_ID } from '../data/trophies.js';
 import { getLocalDateKey, useGameStore } from '../state/useGameStore.js';
-import AvatarSvg from './AvatarSvg.jsx';
+import { CharacterStage } from './three/character/Portrait.jsx';
+import { AvatarHead, DockBar, DockButton, ZoneSwitch } from './TopHud.jsx';
+import { Medal } from './TrophyCabinetModal.jsx';
+import { Sheet } from './ui.jsx';
 
 export default function VisitHud({ onWaterSuccess }) {
   const {
@@ -31,7 +34,7 @@ export default function VisitHud({ onWaterSuccess }) {
     if (res.ok) {
       onWaterSuccess?.();
       showActionToast(
-        `Watered ${visitState.studentName}'s garden! +${res.coinsEarned} Coins (${res.remainingToday} visits left today)`
+        `You watered ${visitState.studentName}’s garden. +${res.coinsEarned} Coins.`
       );
     } else {
       showActionToast(res.reason);
@@ -45,143 +48,79 @@ export default function VisitHud({ onWaterSuccess }) {
     .map((id) => TROPHIES_BY_ID[id])
     .filter(Boolean);
 
+  const blocked = alreadyWateredThisPlot || dailyCapReached || !studiedToday;
+  const waterNote = alreadyWateredThisPlot
+    ? 'You watered this garden today.'
+    : dailyCapReached
+    ? 'You’ve watered two gardens today. Come back tomorrow.'
+    : !studiedToday
+    ? 'Pass a quiz or challenge today to water this garden.'
+    : 'Water the garden to earn 15 Coins.';
+
   return (
-    <div className="mx-auto mt-3 w-full max-w-5xl px-3 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-sky-400 bg-gradient-to-r from-sky-50 via-emerald-50 to-sky-50 px-4 py-3 shadow-md">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-sky-300 bg-white">
-            <AvatarSvg avatar={visitState.avatar} size={42} />
+    <>
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-start p-3 pt-[max(12px,env(safe-area-inset-top))] sm:p-5">
+        <div className="float flex max-w-[calc(100vw-210px)] items-center gap-3 rounded-[22px] p-2 pr-4">
+          <AvatarHead avatar={visitState.avatar} size={48} />
+          <div className="min-w-0 leading-tight">
+            <p className="truncate font-display text-lg font-bold">{visitState.studentName}&rsquo;s place</p>
+            <p className="text-[15px] text-ink-soft max-sm:hidden">{waterNote}</p>
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                Read-Only Visit Mode
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-800">
-                <Flame className="h-3.5 w-3.5 text-orange-500" />
-                {visitState.loginStreak || 1}d Streak
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-700">
-                <Trophy className="h-3.5 w-3.5 text-yellow-500" />
-                {trophyList.length} Trophies
-              </span>
-            </div>
-            <div className="font-display text-base font-bold text-[#2D2A26]">
-              Visiting {visitState.studentName}&rsquo;s Plot
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            id="btn-visit-inspect"
-            type="button"
-            onClick={() => setInspectOpen((v) => !v)}
-            className="cozy-btn flex items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-3 py-2 text-xs font-extrabold text-sky-900 hover:bg-sky-50"
-          >
-            <Eye className="h-4 w-4 text-sky-600" />
-            <span>{inspectOpen ? 'Hide Inspector' : 'Inspect Outfit & Trophies'}</span>
-          </button>
-
-          <button
-            id="btn-water-garden"
-            type="button"
-            onClick={handleWater}
-            disabled={alreadyWateredThisPlot || dailyCapReached || !studiedToday}
-            title={
-              !studiedToday
-                ? 'Complete at least 1 Quiz or Applied Challenge today to unlock watering!'
-                : alreadyWateredThisPlot
-                ? 'Already watered today'
-                : dailyCapReached
-                ? 'Daily cap of 2 classmate plots reached'
-                : 'Water garden for +15 Coins'
-            }
-            className={`cozy-btn flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
-              alreadyWateredThisPlot || dailyCapReached || !studiedToday
-                ? 'cursor-not-allowed border border-stone-300 bg-stone-100 text-stone-500'
-                : 'border border-sky-600 bg-sky-500 text-white hover:bg-sky-600'
-            }`}
-          >
-            <Droplets className="h-4 w-4" />
-            <span>
-              {alreadyWateredThisPlot
-                ? 'Watered Today ✓'
-                : !studiedToday
-                ? 'Study 1 Quiz/Case to Water'
-                : dailyCapReached
-                ? 'Daily Cap (2/2)'
-                : 'Water Garden (+15 Coins)'}
-            </span>
-          </button>
-
-          <button
-            id="btn-exit-visit"
-            type="button"
-            onClick={exitVisitMode}
-            className="cozy-btn flex items-center gap-1.5 rounded-xl border border-[#8C5E3C] bg-[#8C5E3C] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#744C2F]"
-          >
-            <Home className="h-4 w-4" />
-            <span>Return Home</span>
-          </button>
         </div>
       </div>
 
-      {/* Expandable Outfit & Trophy Inspector */}
-      {inspectOpen && (
-        <div className="cozy-panel mt-2.5 grid grid-cols-1 gap-4 rounded-2xl p-4 md:grid-cols-2">
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-[#2D2A26]">
-                Equipped Outfit & Gear ({equippedEntries.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => setInspectOpen(false)}
-                className="rounded-lg p-1 text-[#6E6356] hover:bg-[#FAF4E8]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {equippedEntries.map(([slot, itemId]) => (
-                <span
-                  key={slot}
-                  className="rounded-xl border border-[#DFC9AE] bg-[#FAF4E8] px-2.5 py-1 text-xs font-bold text-[#5C442E]"
-                >
-                  <span className="uppercase text-[10px] text-[#8C5E3C]">{slot}: </span>
-                  {CATALOG_BY_ID[itemId]?.name || itemId}
-                </span>
-              ))}
-            </div>
-          </div>
+      <DockBar label="Visiting">
+        <ZoneSwitch />
+        <DockButton id="btn-visit-inspect" icon={Shirt} label="About them" onClick={() => setInspectOpen(true)} />
+        <DockButton
+          id="btn-water-garden"
+          icon={Droplets}
+          label={alreadyWateredThisPlot ? 'Watered' : 'Water'}
+          title={waterNote}
+          aria-disabled={blocked}
+          onClick={() => (blocked ? showActionToast(waterNote) : handleWater())}
+          tone={blocked ? 'text-ink-soft hover:bg-mist' : 'bg-sun hover:bg-[#FFD65F]'}
+        />
+        <DockButton id="btn-exit-visit" icon={LogOut} label="Go home" onClick={exitVisitMode} />
+      </DockBar>
 
-          <div>
-            <h3 className="mb-2 font-display text-sm font-bold text-[#2D2A26]">
-              Unlocked Trophies ({trophyList.length})
-            </h3>
-            {trophyList.length === 0 ? (
-              <p className="text-xs font-semibold text-[#6E6356]">
-                No trophies unlocked on this snapshot yet.
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {trophyList.map((t) => (
-                  <span
-                    key={t.id}
-                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
-                      TROPHY_TIERS[t.tier]?.badgeBg || ''
-                    }`}
-                  >
-                    <Award className="h-3.5 w-3.5" />
-                    {t.title}
-                  </span>
-                ))}
-              </div>
-            )}
+      {inspectOpen && (
+        <Sheet label="About them" title={visitState.studentName} lead={`${visitState.loginStreak || 1} day streak`} onClose={() => setInspectOpen(false)} width="max-w-[640px]">
+          <div className="flex flex-col gap-6 overflow-y-auto px-5 pb-7 pt-2 sm:flex-row sm:px-7">
+            <CharacterStage
+              avatar={visitState.avatar}
+              waving
+              label={`${visitState.studentName}. Drag to turn.`}
+              className="h-64 shrink-0 rounded-2xl bg-mist sm:w-52"
+            />
+            <div className="min-w-0 flex-1 space-y-5">
+              <section>
+                <h3 className="text-lg">Wearing</h3>
+                <ul className="mt-1">
+                  {equippedEntries.map(([slot, itemId]) => (
+                    <li key={slot}>{CATALOG_BY_ID[itemId]?.name || itemId}</li>
+                  ))}
+                </ul>
+              </section>
+              <section>
+                <h3 className="text-lg">Trophies</h3>
+                {trophyList.length === 0 ? (
+                  <p className="mt-1 text-ink-soft">None yet.</p>
+                ) : (
+                  <ul className="mt-1.5 space-y-2">
+                    {trophyList.map((t) => (
+                      <li key={t.id} className="flex items-center gap-2.5">
+                        <Medal tier={t.tier} size={34} />
+                        {t.title}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
           </div>
-        </div>
+        </Sheet>
       )}
-    </div>
+    </>
   );
 }

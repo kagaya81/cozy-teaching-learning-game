@@ -6,12 +6,15 @@ export const APPEARANCE_OPTIONS = {
   skinTones: [
     { id: 'porcelain', name: 'Porcelain', hex: '#FDE4D2', shadow: '#EBC2A8' },
     { id: 'peach', name: 'Warm Peach', hex: '#F7CEAF', shadow: '#DFAB86' },
+    { id: 'tan', name: 'Sunny Tan', hex: '#E2A06C', shadow: '#D27A4C' },
     { id: 'honey', name: 'Golden Honey', hex: '#E6B283', shadow: '#C98E5C' },
     { id: 'caramel', name: 'Toasted Caramel', hex: '#C68858', shadow: '#A4683B' },
     { id: 'chestnut', name: 'Rich Chestnut', hex: '#9B603A', shadow: '#784525' },
     { id: 'espresso', name: 'Deep Espresso', hex: '#6F4229', shadow: '#512D1A' },
   ],
   hairStyles: [
+    { id: 'tousled', name: 'Tousled', price: 0 },
+    { id: 'low_pigtails', name: 'Low Pigtails', price: 0 },
     { id: 'short_crop', name: 'Studio Crop', price: 0 },
     { id: 'cozy_bob', name: 'Cozy Bob', price: 0 },
     { id: 'side_part', name: 'Drafting Side-Part', price: 0 },
@@ -22,6 +25,8 @@ export const APPEARANCE_OPTIONS = {
     { id: 'hair_spiky_anime', name: 'Tech Shag Waves', price: 100 },
   ],
   hairColors: [
+    { id: 'cocoa', name: 'Cocoa', hex: '#8A583A', highlight: '#A8714B' },
+    { id: 'soft_black', name: 'Soft Black', hex: '#453A3A', highlight: '#5E5050' },
     { id: 'espresso', name: 'Espresso', hex: '#3B2820', highlight: '#5A4136' },
     { id: 'chestnut', name: 'Warm Chestnut', hex: '#7A482B', highlight: '#9D623F' },
     { id: 'honey_blonde', name: 'Honey Flax', hex: '#D8A657', highlight: '#ECC37A' },
@@ -33,9 +38,14 @@ export const APPEARANCE_OPTIONS = {
   ],
   eyeStyles: [
     { id: 'bright', name: 'Bright Sparkle' },
+    { id: 'lashes', name: 'Soft Lashes' },
     { id: 'cozy', name: 'Cozy Half-Smile' },
     { id: 'focused', name: 'Focused Studio' },
     { id: 'starry', name: 'Starry Curious' },
+  ],
+  noses: [
+    { id: 'point', name: 'Pointed' },
+    { id: 'button', name: 'Button' },
   ],
   blushStyles: [
     { id: 'none', name: 'None', hex: 'transparent' },
@@ -49,6 +59,79 @@ export const CATALOG_ITEMS = [
   // ============================================================================
   // OUTFITS & GEAR (7 wearable slots + fullBody override)
   // ============================================================================
+  // Default Base outfits: Alex (hoodie, khakis, brown boots) and Chloe (zip sweater, denim, tan boots)
+  {
+    id: 'top_base_hoodie',
+    name: 'Everyday Grey Hoodie',
+    category: 'outfits',
+    slot: 'top',
+    price: 0,
+    starter: true,
+    description: 'Soft heather hoodie for days without a site visit.',
+    variants: [
+      { name: 'Heather', primary: '#BDB8B0', secondary: '#9C978F' },
+    ],
+  },
+  {
+    id: 'top_base_zip',
+    name: 'Teal Zip Sweater',
+    category: 'outfits',
+    slot: 'top',
+    price: 0,
+    starter: true,
+    description: 'Light zip sweater over a cream T-shirt.',
+    variants: [
+      { name: 'Teal', primary: '#7FBBAE', secondary: '#5B978B' },
+    ],
+  },
+  {
+    id: 'bottom_base_khaki',
+    name: 'Khaki Work Trousers',
+    category: 'outfits',
+    slot: 'bottom',
+    price: 0,
+    starter: true,
+    description: 'Dark khaki trousers with roomy side pockets.',
+    variants: [
+      { name: 'Khaki', primary: '#AE9369', secondary: '#92784F' },
+    ],
+  },
+  {
+    id: 'bottom_base_denim',
+    name: 'Rolled Denim',
+    category: 'outfits',
+    slot: 'bottom',
+    price: 0,
+    starter: true,
+    description: 'Relaxed jeans with the cuffs rolled up.',
+    variants: [
+      { name: 'Denim', primary: '#58789A', secondary: '#9DB4C6' },
+    ],
+  },
+  {
+    id: 'shoes_base_brown',
+    name: 'Brown Lace-Up Boots',
+    category: 'outfits',
+    slot: 'shoes',
+    price: 0,
+    starter: true,
+    description: 'Dark leather boots, well worn in.',
+    variants: [
+      { name: 'Dark brown', primary: '#6B4A35', secondary: '#3F2C21' },
+    ],
+  },
+  {
+    id: 'shoes_base_tan',
+    name: 'Tan Lace-Up Boots',
+    category: 'outfits',
+    slot: 'shoes',
+    price: 0,
+    starter: true,
+    description: 'Tan ankle boots with cream laces.',
+    variants: [
+      { name: 'Tan', primary: '#CB8B45', secondary: '#7A4F2A' },
+    ],
+  },
   {
     id: 'top_starter_polo',
     name: 'Studio Cream Polo',
@@ -101,7 +184,7 @@ export const CATALOG_ITEMS = [
     price: 75,
     description: 'ANSI-inspired site helmet with crisp front visor ridge.',
     variants: [
-      { name: 'Safety Amber', primary: '#F5B82E', secondary: '#C98912' },
+      { name: 'Safety Amber', primary: '#FBCB42', secondary: '#D9A024' },
       { name: 'Consultant White', primary: '#F6F7F9', secondary: '#CBD5E1' },
       { name: 'Sky Supervisor', primary: '#4BA3E3', secondary: '#2678B5' },
     ],
@@ -156,6 +239,31 @@ export const CATALOG_ITEMS = [
     ],
   },
 
+  {
+    id: 'hat_facilities_cap',
+    name: 'Facilities Crew Cap',
+    category: 'outfits',
+    slot: 'hat',
+    price: 85,
+    description: 'Navy cap with the gear and bolt badge of the electrical team.',
+    variants: [
+      { name: 'Navy', primary: '#34466B', secondary: '#26344F' },
+      { name: 'Charcoal', primary: '#474C55', secondary: '#33373E' },
+    ],
+  },
+  {
+    id: 'hat_field',
+    name: 'Field Survey Hat',
+    category: 'outfits',
+    slot: 'hat',
+    price: 95,
+    description: 'Wide brim and a leaf badge for long days checking green roofs.',
+    variants: [
+      { name: 'Sand', primary: '#CDB083', secondary: '#A2845A' },
+      { name: 'Moss', primary: '#7E8B5A', secondary: '#5F6B41' },
+    ],
+  },
+
   // Glasses
   {
     id: 'glasses_round',
@@ -178,7 +286,7 @@ export const CATALOG_ITEMS = [
     price: 60,
     description: 'Clear wraparound eye shield for electrical and plantroom labs.',
     variants: [
-      { name: 'Crystal Blue', primary: '#7DD3FC', secondary: '#1E3A5F' },
+      { name: 'Clear & Navy', primary: '#DCEFF6', secondary: '#2A3B5E' },
       { name: 'Amber Tint', primary: '#FDE047', secondary: '#453411' },
     ],
   },
@@ -207,6 +315,19 @@ export const CATALOG_ITEMS = [
     ],
   },
 
+  {
+    id: 'glasses_field_goggles',
+    name: 'Dust Goggles',
+    category: 'outfits',
+    slot: 'glasses',
+    price: 65,
+    description: 'Sealed goggles worn round the neck until you need them.',
+    variants: [
+      { name: 'Clear', primary: '#CFE3E2', secondary: '#6E7F5B' },
+      { name: 'Smoke', primary: '#8FA3AE', secondary: '#3F4753' },
+    ],
+  },
+
   // Tops
   {
     id: 'top_cardigan',
@@ -228,10 +349,10 @@ export const CATALOG_ITEMS = [
     category: 'outfits',
     slot: 'top',
     price: 110,
-    description: 'Reflective safety vest layered over a dark field shirt.',
+    description: 'Reflective safety vest worn over a grey hoodie.',
     variants: [
-      { name: 'Neon Lime', primary: '#C9E635', secondary: '#334155' },
-      { name: 'Signal Orange', primary: '#F97316', secondary: '#334155' },
+      { name: 'Neon Lime', primary: '#C9E635', secondary: '#BDB8B0' },
+      { name: 'Signal Orange', primary: '#FB7F2B', secondary: '#BDB8B0' },
     ],
   },
   {
@@ -273,6 +394,41 @@ export const CATALOG_ITEMS = [
     ],
   },
 
+  {
+    id: 'top_facilities',
+    name: 'Electrical Work Jacket',
+    category: 'outfits',
+    slot: 'top',
+    price: 150,
+    description: 'Navy jacket with reflective bands, chest pockets and insulated gloves.',
+    variants: [
+      { name: 'Navy', primary: '#34415F', secondary: '#2A3550' },
+    ],
+  },
+  {
+    id: 'top_windbreaker',
+    name: 'Emerald Field Jacket',
+    category: 'outfits',
+    slot: 'top',
+    price: 140,
+    description: 'Green windbreaker over a hemp-knit top.',
+    variants: [
+      { name: 'Emerald', primary: '#4C9468', secondary: '#356E4C' },
+      { name: 'Rust', primary: '#B9603B', secondary: '#8C4427' },
+    ],
+  },
+  {
+    id: 'top_site_jacket',
+    name: 'Green Tech Site Jacket',
+    category: 'outfits',
+    slot: 'top',
+    price: 145,
+    description: 'Teal and navy jacket with high-vis panels inside.',
+    variants: [
+      { name: 'Teal & Navy', primary: '#86BDB0', secondary: '#3D4C66' },
+    ],
+  },
+
   // Bottoms
   {
     id: 'bottom_cargo',
@@ -285,6 +441,8 @@ export const CATALOG_ITEMS = [
       { name: 'Sandstone', primary: '#B39977', secondary: '#8A7152' },
       { name: 'Slate', primary: '#475569', secondary: '#334155' },
       { name: 'Moss', primary: '#596B4B', secondary: '#3F4E34' },
+      { name: 'Work Navy', primary: '#3A4867', secondary: '#2C3851' },
+      { name: 'Field Olive', primary: '#7C7A52', secondary: '#615F3D' },
     ],
   },
   {
@@ -378,6 +536,7 @@ export const CATALOG_ITEMS = [
     variants: [
       { name: 'Honey Nubuck', primary: '#C68238', secondary: '#5C3A1E' },
       { name: 'Onyx', primary: '#2D3036', secondary: '#17191C' },
+      { name: 'Insulated Brown', primary: '#7D573B', secondary: '#4A3323' },
     ],
   },
   {
@@ -444,7 +603,65 @@ export const CATALOG_ITEMS = [
     ],
   },
 
+  {
+    id: 'bag_satchel',
+    name: 'Surveyor Satchel',
+    category: 'outfits',
+    slot: 'bag',
+    price: 90,
+    description: 'Cross-body satchel with a digital meter clipped on.',
+    variants: [
+      { name: 'Khaki', primary: '#A39A7C', secondary: '#7B7358' },
+      { name: 'Navy', primary: '#4B5A77', secondary: '#34405A' },
+    ],
+  },
+  {
+    id: 'bag_field_pack',
+    name: 'Blueprint Field Pack',
+    category: 'outfits',
+    slot: 'bag',
+    price: 125,
+    description: 'Backpack with rolled drawings strapped to the sides.',
+    variants: [
+      { name: 'Moss & Leather', primary: '#5F7758', secondary: '#8A6A44' },
+      { name: 'Slate', primary: '#59626F', secondary: '#3E454F' },
+    ],
+  },
+
   // Handheld Props
+  {
+    id: 'hand_clamp_meter',
+    name: 'Clamp Meter',
+    category: 'outfits',
+    slot: 'handheld',
+    price: 120,
+    description: 'Reads current without cutting into the cable.',
+    variants: [
+      { name: 'Yellow & Red', primary: '#F2B32C', secondary: '#DD4B37' },
+    ],
+  },
+  {
+    id: 'hand_anemometer',
+    name: 'Anemometer',
+    category: 'outfits',
+    slot: 'handheld',
+    price: 115,
+    description: 'Measures airflow from a diffuser. The fan really spins.',
+    variants: [
+      { name: 'Graphite', primary: '#4A4F55', secondary: '#8C949B' },
+    ],
+  },
+  {
+    id: 'hand_clipboard',
+    name: 'Site Plan Clipboard',
+    category: 'outfits',
+    slot: 'handheld',
+    price: 60,
+    description: 'A floor plan and a checklist, ready to tick off.',
+    variants: [
+      { name: 'Oak', primary: '#A9774A', secondary: '#AEB6BC' },
+    ],
+  },
   {
     id: 'hand_tablet',
     name: 'Digital Twin Tablet',
@@ -1299,3 +1516,59 @@ export function getItemVariant(itemId, variantIndex = 0) {
   }
   return item.variants[variantIndex % item.variants.length] || item.variants[0];
 }
+
+/* ---------------------------------- characters --------------------------------- */
+
+// The two students from the concept art. A new game starts as one of them, in base clothes.
+export const CHARACTERS = [
+  {
+    id: 'alex',
+    name: 'Alex',
+    appearance: { skinTone: 'tan', hairStyle: 'tousled', hairColor: 'cocoa', eyeStyle: 'bright', nose: 'point', blush: 'peach' },
+    outfit: { top: 'top_base_hoodie', bottom: 'bottom_base_khaki', shoes: 'shoes_base_brown' },
+  },
+  {
+    id: 'chloe',
+    name: 'Chloe',
+    appearance: { skinTone: 'peach', hairStyle: 'low_pigtails', hairColor: 'soft_black', eyeStyle: 'lashes', nose: 'button', blush: 'peach' },
+    outfit: { top: 'top_base_zip', bottom: 'bottom_base_denim', shoes: 'shoes_base_tan' },
+  },
+];
+
+const EMPTY_SLOTS = { hat: null, glasses: null, top: null, bottom: null, shoes: null, bag: null, handheld: null, fullBody: null };
+
+export const characterAvatar = (character) => ({
+  appearance: { ...character.appearance },
+  equipped: { ...EMPTY_SLOTS, ...character.outfit },
+  equippedVariants: {},
+});
+
+// Complete outfits from the concept art. items: [item id, colour number].
+export const LOOKS = [
+  {
+    id: 'site_systems',
+    name: 'Site Systems',
+    items: [['hat_hardhat', 0], ['top_hivis', 1], ['bottom_base_khaki', 0], ['shoes_base_brown', 0], ['bag_blueprint_tube', 0], ['hand_tablet', 0]],
+  },
+  {
+    id: 'facilities',
+    name: 'Facilities and Electrical',
+    items: [['hat_facilities_cap', 0], ['glasses_safety', 0], ['top_facilities', 0], ['bottom_cargo', 3], ['shoes_boots', 2], ['bag_toolpouch', 0], ['hand_clamp_meter', 0]],
+  },
+  {
+    id: 'green_site',
+    name: 'Green Tech on Site',
+    items: [['hat_hardhat', 1], ['top_site_jacket', 0], ['bottom_base_denim', 0], ['shoes_base_tan', 0], ['bag_satchel', 0], ['hand_clipboard', 0]],
+  },
+  {
+    id: 'green_bim',
+    name: 'Green Tech and BIM',
+    items: [['hat_field', 0], ['glasses_field_goggles', 0], ['top_windbreaker', 0], ['bottom_cargo', 4], ['shoes_base_tan', 0], ['bag_field_pack', 0], ['hand_anemometer', 0]],
+  },
+];
+
+export const lookAvatar = (avatar, look) => ({
+  ...avatar,
+  equipped: { ...EMPTY_SLOTS, ...Object.fromEntries(look.items.map(([id]) => [CATALOG_BY_ID[id].slot, id])) },
+  equippedVariants: { ...avatar.equippedVariants, ...Object.fromEntries(look.items) },
+});

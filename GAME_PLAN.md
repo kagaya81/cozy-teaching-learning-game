@@ -184,3 +184,37 @@ src/
     VisitHud.jsx           # Read-only classmate visit mode banner + "Water Garden" button
   utils/
     shareCode.js           # lz-string compression/decompression for classmate plot visit links
+```
+
+---
+
+## 8. Living Garden, Daily Jobs & Pip
+
+All balance numbers live in `src/data/dailyJobs.js`.
+
+- **Watering can (max 5):** refilled by studying. A new study card gives 1, each correct quiz answer gives 1, a solved challenge gives 2, and a right answer to Pip gives 1. Each new day tops it up to at least 2.
+- **Growing plants:** saplings, frangipani, flowerbeds, rain gardens, bamboo and the mystery planter grow through 4 sizes. Each can be watered once a day: +5 Coins, +30 on reaching full bloom. Growth is stored on the placed item, so it shows in visit links. Plants in older saves count as fully grown.
+- **Pip the site bot:** waits in the garden with up to 3 multiple-choice questions a day, taken from the module quizzes (+15 Coins each). Missed questions are asked first on a later day.
+- **Today's jobs:** one study job, one question for Pip, one garden job. +20 Coins each and +40 for all three.
+- **Sky:** follows the student's own clock. The sky button fixes it to day, sunset or night.
+- **Decorating:** placed items can be rotated (button or R).
+
+---
+
+## 9. Interface Guide
+
+- **The world is the screen.** The 3D view fills the window. Status sits at the top, one dock at the bottom, and everything else opens as a `Sheet` (`src/components/ui.jsx`).
+- **Colours** are tokens in `src/index.css`: ink (text), sea (selected), sun (the one main action on a screen), leaf (right, done), coral (wrong, delete), mist (quiet surfaces). Use the tokens, not new hex values. Module colours belong to the books only.
+- **Type:** Gabarito for titles and buttons, Atkinson Hyperlegible Next for reading. Both are bundled, so the game needs no outside font service. Nothing is smaller than 13px.
+- **Formulas:** write `V_L` in module content and `MathText` shows a real subscript.
+- **Wording:** sentence case, plain verbs, and say what a button does. Avoid technical terms such as JSON or localStorage.
+
+---
+
+## 10. Characters
+
+- **Alex and Chloe** come from the concept art. A new game starts by choosing one, in their Default Base outfit: grey hoodie, khakis and brown boots, or teal zip sweater, rolled denim and tan boots. Both base outfits are free for everyone.
+- Data is in `src/data/catalog.js`: `CHARACTERS` (starting looks), `LOOKS` (the four complete outfits) and the items themselves.
+- The 3D model is in `src/components/three/character/`. `geo.js` has the head and body surfaces, `Head.jsx` the face and hair, `Clothes.jsx` the garments, `Gear.jsx` hats, glasses, bags and tools, and `rig.js` the movement.
+- To add an item: add it to the catalog, then add a `case` for its id in `Clothes.jsx` or `Gear.jsx`. Its shop and wardrobe pictures are drawn from the model automatically by `Portrait.jsx`.
+- **Camera:** both rooms open looking straight on. `CameraRig` in `WorldScene.jsx` sets the angle (`az`), tilt (`polar`) and distance (`dist`). Players can still drag to turn.

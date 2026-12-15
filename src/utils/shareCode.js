@@ -108,7 +108,8 @@ export const SAMPLE_CLASSMATE_SNAPSHOT = {
       skinTone: 'honey',
       hairStyle: 'hair_architect_bun',
       hairColor: 'espresso',
-      eyeStyle: 'bright',
+      eyeStyle: 'lashes',
+      nose: 'button',
       blush: 'peach',
     },
     equipped: {

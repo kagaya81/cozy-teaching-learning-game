@@ -1,157 +1,146 @@
-import React from 'react';
-import { Award, BookOpen, CheckCircle2, Sparkles, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Award } from 'lucide-react';
 import { MODULES } from '../data/modules/index.js';
 import { useGameStore } from '../state/useGameStore.js';
-import ItemSpriteSvg from './ItemSpriteSvg.jsx';
+import { play } from '../utils/sfx.js';
+import { Sheet, bookColor, milestones, nextStep } from './ui.jsx';
+
+// Slightly different sizes, so the row reads as real books.
+const HEIGHTS = [340, 312, 356, 330, 300, 344, 362, 320, 336];
+const INSETS = [0, 14, 4, 20, 8, 0, 16, 6, 12];
+
+function Pips({ done, vertical }) {
+  return (
+    <span className={`flex gap-1.5 ${vertical ? 'justify-center' : ''}`} aria-hidden="true">
+      {done.map((d, i) => (
+        <span key={i} className={`h-2.5 w-2.5 rounded-full ${d ? 'bg-sun' : 'bg-white/30'}`} />
+      ))}
+    </span>
+  );
+}
+
+const CHEAT_COINS = 99999;
+const CHEAT_KEYS = [
+  ...['arrowup', 'arrowup', 'arrowdown', 'arrowdown'],
+  ...['arrowleft', 'arrowright', 'arrowleft', 'arrowright'],
+  ...['b', 'a', 'b', 'a', 'enter'],
+];
+
+// Cheat code, typed while the bookshelf is open.
+function useCheatCode(active) {
+  useEffect(() => {
+    if (!active) return undefined;
+    let typed = [];
+    const onKey = (e) => {
+      if (e.repeat) return;
+      typed = [...typed, e.key.toLowerCase()].slice(-CHEAT_KEYS.length);
+      if (!CHEAT_KEYS.every((key, i) => typed[i] === key)) return;
+      e.preventDefault(); // Enter would also press a focused book
+      typed = [];
+      const { addCoins, showActionToast } = useGameStore.getState();
+      addCoins(CHEAT_COINS);
+      play('bloom');
+      showActionToast(`Cheat code! +${CHEAT_COINS.toLocaleString()} Coins`);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
+}
 
 export default function BookshelfModal() {
   const { activeModal, closeModal, openModal, moduleProgress, unlockedTrophies } = useGameStore();
+  useCheatCode(activeModal === 'bookshelf');
   if (activeModal !== 'bookshelf') return null;
 
-  const topShelf = MODULES.slice(0, 5);
-  const bottomShelf = MODULES.slice(5, 9);
+  const started = MODULES.find(
+    (m) => milestones(m, moduleProgress[m.code]).some(Boolean) && nextStep(m, moduleProgress[m.code])
+  );
+  const step = started && nextStep(started, moduleProgress[started.code]);
 
-  const getModuleStats = (mod) => {
-    const mp = moduleProgress[mod.code] || {};
-    const cardsDone = Math.min(mp.readCards?.length || 0, mod.contentCards.length);
-    const quizDone = mp.quizCompleted ? 1 : 0;
-    const challengeDone = mp.challengeCompleted ? 1 : 0;
-    const total = mod.contentCards.length + 2;
-    const completed = cardsDone + quizDone + challengeDone;
-    const pct = Math.round((completed / total) * 100);
-    const mastered = Boolean(unlockedTrophies[mod.masteryTrophyId]);
-    return { cardsDone, quizDone, challengeDone, pct, mastered };
-  };
-
-  const renderBookCard = (mod) => {
-    const stats = getModuleStats(mod);
-    return (
-      <button
-        key={mod.code}
-        id={`btn-book-${mod.code.toLowerCase()}`}
-        type="button"
-        onClick={() => openModal('module', { moduleCode: mod.code })}
-        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#4A3221]/20 bg-[#FFFDF8] p-3 text-left shadow-md transition-all hover:-translate-y-1.5 hover:shadow-xl"
-      >
-        {/* Color-coded book spine strip */}
-        <div
-          className="absolute inset-y-0 left-0 w-3.5"
-          style={{ backgroundColor: mod.spineColor }}
-        />
-
-        <div className="pl-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="rounded-lg px-2 py-0.5 font-mono-tech text-xs font-extrabold shadow-xs"
-              style={{
-                backgroundColor: mod.spineColor,
-                color: mod.spineTextColor,
-              }}
-            >
-              {mod.code}
-            </span>
-
-            {stats.mastered ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-extrabold text-yellow-900 border border-yellow-400">
-                <Award className="h-3 w-3 text-yellow-600" />
-                Mastered
-              </span>
-            ) : (
-              <span className="text-[11px] font-extrabold text-[#6E6356]">{stats.pct}%</span>
-            )}
-          </div>
-
-          <h3 className="mt-2 font-display text-sm font-bold leading-snug text-[#2D2A26] group-hover:text-[#6B4428]">
-            {mod.title}
-          </h3>
-          <p className="mt-1 line-clamp-2 text-[11px] font-semibold text-[#756A5E]">
-            {mod.summary}
-          </p>
-        </div>
-
-        <div className="mt-3 pl-2.5">
-          {/* Progress bar */}
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#EDE3D2]">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${stats.pct}%`, backgroundColor: mod.spineColor }}
-            />
-          </div>
-
-          <div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold text-[#6E6356]">
-            <span>
-              Cards {stats.cardsDone}/2 • Quiz {stats.quizDone ? '✓' : '○'} • Case{' '}
-              {stats.challengeDone ? '✓' : '○'}
-            </span>
-            <div className="flex items-center gap-1 rounded-lg bg-[#F5EDE0] px-1.5 py-0.5">
-              <ItemSpriteSvg itemId={mod.masteryItemId} size={18} />
-              {stats.mastered && <CheckCircle2 className="h-3 w-3 text-emerald-600" />}
-            </div>
-          </div>
-        </div>
-      </button>
-    );
-  };
+  const books = MODULES.map((mod) => {
+    const done = milestones(mod, moduleProgress[mod.code]);
+    const count = done.filter(Boolean).length;
+    return {
+      mod,
+      done,
+      mastered: Boolean(unlockedTrophies[mod.masteryTrophyId]),
+      label: `${mod.code} ${mod.title}, ${count} of ${done.length} parts done`,
+      open: () => openModal('module', { moduleCode: mod.code }),
+    };
+  });
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-3 backdrop-blur-xs sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Study Bookshelf"
+    <Sheet
+      label="Bookshelf"
+      title="Pick a book"
+      lead="Each has notes, a quiz and a challenge. Finish all four dots to win its trophy for your home."
+      onClose={closeModal}
+      closeId="btn-close-bookshelf"
+      width="max-w-[1080px]"
     >
-      <div className="cozy-panel relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b-2 border-[#E3D3BA] bg-[#F7EFE1] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8C5E3C] text-white shadow-sm">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#2D2A26]">
-                Studio Study Bookshelf
-              </h2>
-              <p className="text-xs font-semibold text-[#6E6356]">
-                Choose any of the 9 Built Environment modules to study, earn Coins, and unlock Gold Display Trophies!
-              </p>
-            </div>
+      <div className="overflow-y-auto">
+        {started && (
+          <div className="px-5 pb-4 sm:px-7">
+            <button
+              id="btn-continue-study"
+              type="button"
+              onClick={() => openModal('module', { moduleCode: started.code, tab: step.tab })}
+              className="btn btn-go max-sm:w-full"
+            >
+              Carry on with {started.code}: {step.label}
+            </button>
           </div>
+        )}
 
-          <button
-            id="btn-close-bookshelf"
-            type="button"
-            onClick={closeModal}
-            className="rounded-xl border border-[#D8C5AA] bg-white p-2 text-[#5C442E] transition hover:bg-[#FAF4E8]"
-          >
-            <X className="h-5 w-5" />
-          </button>
+        {/* Wide screens: spines standing on a shelf */}
+        <div className="px-7 pt-5 max-[899px]:hidden">
+          <div className="flex items-end gap-1.5 px-3">
+            {books.map(({ mod, done, mastered, label, open }, i) => (
+              <button
+                key={mod.code}
+                id={`btn-book-${mod.code.toLowerCase()}`}
+                type="button"
+                aria-label={label}
+                onClick={open}
+                className="book relative flex min-w-0 flex-1 flex-col items-center rounded-t-md px-1.5 pb-4 pt-4 text-white"
+                style={{ height: HEIGHTS[i], backgroundColor: bookColor(mod) }}
+              >
+                <span className="font-display text-2xl font-extrabold">{mod.code}</span>
+                <span className="mt-2 h-1 w-full rounded-full bg-white/25" />
+                <span className="flex min-h-0 flex-1 items-center py-3 text-left font-display text-[19px] font-semibold leading-[1.15] [writing-mode:vertical-rl]">
+                  {mod.title}
+                </span>
+                {mastered ? <Award className="h-7 w-7 text-sun" aria-hidden="true" /> : <Pips done={done} vertical />}
+              </button>
+            ))}
+          </div>
+          <div className="h-5 rounded-sm bg-[#A66B3F]" />
+          <div className="mx-2 mb-7 h-2 bg-[#7C4B29]" />
         </div>
 
-        {/* Wooden Shelf Body */}
-        <div className="overflow-y-auto bg-[#7A4E2F] p-4 sm:p-6">
-          <div className="rounded-2xl border-4 border-[#5C3921] bg-[#664126] p-4 shadow-inner">
-            {/* Shelf 1 */}
-            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-100/90">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              <span>Core Building Services & Digital Delivery (E225 – E301)</span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {topShelf.map(renderBookCard)}
-            </div>
-            <div className="wood-shelf-plank mt-3 mb-6 h-4 w-full rounded-md" />
-
-            {/* Shelf 2 */}
-            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-100/90">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
-              <span>Energy, Climate, Green Design & BIM (E315 – E388)</span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {bottomShelf.map(renderBookCard)}
-            </div>
-            <div className="wood-shelf-plank mt-3 h-4 w-full rounded-md" />
-          </div>
+        {/* Narrow screens: the same books lying in a pile */}
+        <div className="px-4 pb-6 min-[900px]:hidden">
+          {books.map(({ mod, done, mastered, label, open }, i) => (
+            <button
+              key={mod.code}
+              type="button"
+              aria-label={label}
+              onClick={open}
+              className="mb-1 flex min-h-[60px] items-center gap-3 rounded-r-md rounded-l-sm px-3.5 py-2 text-left text-white"
+              style={{
+                width: `calc(100% - ${INSETS[i]}px)`,
+                marginLeft: INSETS[(i + 4) % 9] / 2,
+                backgroundColor: bookColor(mod),
+              }}
+            >
+              <span className="font-display text-xl font-extrabold">{mod.code}</span>
+              <span className="min-w-0 flex-1 font-display text-base font-semibold leading-tight">{mod.title}</span>
+              {mastered ? <Award className="h-7 w-7 text-sun" aria-hidden="true" /> : <Pips done={done} />}
+            </button>
+          ))}
+          <div className="h-4 rounded-sm bg-[#A66B3F]" />
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }
