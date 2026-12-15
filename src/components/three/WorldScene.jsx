@@ -926,7 +926,7 @@ export default function WorldScene({ skyMode, ...props }) {
       onPointerMissed={() => {}}
     >
       <TimeCtx.Provider value={sky}>
-        <Scene key={`${props.zone}-${props.gridSize}`} {...props} />
+        <Scene key={`${props.placeId}-${props.zone}-${props.gridSize}`} {...props} />
       </TimeCtx.Provider>
     </Canvas>
   );

@@ -16,6 +16,7 @@ import {
 } from '../data/dailyJobs.js';
 import { MODULES } from '../data/modules/index.js';
 import { play } from '../utils/sfx.js';
+import { arrivalSpots, safeSpot } from '../utils/spots.js';
 import { TROPHIES, getTrophyProgress } from '../data/trophies.js';
 
 export const STORAGE_KEY = 'cozy_be_learning_game_v1';
@@ -483,23 +484,18 @@ export const useGameStore = create((set, get) => {
   },
 
   setActiveZone: (zone) =>
-    set((state) => (zone === state.activeZone ? {} : {
-      activeZone: zone,
-      selectedDecorItemId: null,
-      avatarPos: {
-        ...state.avatarPos,
-        garden:
-          zone === 'garden'
-            ? {
-                x: state.visitState
-                  ? Math.floor((state.visitState.plotTier?.gardenSize || 12) / 2) - 1
-                  : Math.floor((state.plotTier?.gardenSize || 12) / 2) - 1,
-                y: 4,
-                facing: 'down',
-              }
-            : state.avatarPos.garden,
-      },
-    })),
+    set((state) => {
+      if (zone === state.activeZone) return {};
+      const plot = state.visitState || state;
+      return {
+        activeZone: zone,
+        selectedDecorItemId: null,
+        avatarPos: {
+          ...state.avatarPos,
+          [zone]: zone === 'garden' ? arrivalSpots(plot).garden : safeSpot('indoor', plot, state.avatarPos.indoor),
+        },
+      };
+    }),
 
   setAvatarPosition: (zone, pos) =>
     set((state) => ({
@@ -797,6 +793,11 @@ export const useGameStore = create((set, get) => {
       saveToStorage(working);
       set({
         ...pickPersistedState(working),
+        // A bigger garden moves the cottage, possibly onto the tile the student is standing on.
+        avatarPos: {
+          indoor: safeSpot('indoor', working, state.avatarPos.indoor),
+          garden: safeSpot('garden', working, state.avatarPos.garden),
+        },
         trophyToastQueue: [...state.trophyToastQueue, ...newlyUnlocked],
       });
       return { ok: true, item };
@@ -1070,14 +1071,7 @@ export const useGameStore = create((set, get) => {
       activeModal: null,
       isDecorating: false,
       selectedDecorItemId: null,
-      avatarPos: {
-        indoor: { x: 2, y: 3, facing: 'down' },
-        garden: {
-          x: Math.floor((snapshot.plotTier?.gardenSize || 12) / 2) - 1,
-          y: 5,
-          facing: 'down',
-        },
-      },
+      avatarPos: arrivalSpots(snapshot),
     });
   },
 
@@ -1088,6 +1082,7 @@ export const useGameStore = create((set, get) => {
     set({
       visitState: null,
       activeZone: 'indoor',
+      avatarPos: arrivalSpots(get()),
       activeModal: get().character ? null : 'character',
     });
   },
@@ -1145,6 +1140,7 @@ export const useGameStore = create((set, get) => {
       saveToStorage(merged);
       set({
         ...merged,
+        avatarPos: arrivalSpots(merged),
         activeModal: null,
         visitState: null,
         isDecorating: false,
@@ -1161,6 +1157,7 @@ export const useGameStore = create((set, get) => {
     set({
       ...fresh,
       activeZone: 'indoor',
+      avatarPos: arrivalSpots(fresh),
       activeModal: 'character',
       isDecorating: false,
       trophyToastQueue: [],

@@ -4,6 +4,7 @@ import { CATALOG_BY_ID, CATALOG_ITEMS } from '../data/catalog.js';
 import { BOT_DAILY_QUESTIONS, isPlant } from '../data/dailyJobs.js';
 import { getLocalDateKey, useGameStore } from '../state/useGameStore.js';
 import { play } from '../utils/sfx.js';
+import { cottageTiles, isTaken } from '../utils/spots.js';
 import { ZoneSwitch } from './TopHud.jsx';
 import { Swatches } from './ui.jsx';
 import ItemSpriteSvg from './ItemSpriteSvg.jsx';
@@ -127,16 +128,7 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
   const currentPlaced = activePlot.placedItems?.[activeZone] || [];
   const currentPos = avatarPos[activeZone] || { x: 2, y: 3, facing: 'down' };
 
-  const cottageFootprint = useMemo(() => {
-    const startX = Math.floor(gridSize / 2) - 2;
-    return {
-      startX,
-      endX: startX + 3,
-      startY: 0,
-      endY: 2,
-      doorEntry: { x: startX + 1, y: 3 },
-    };
-  }, [gridSize]);
+  const cottageFootprint = useMemo(() => cottageTiles(gridSize), [gridSize]);
 
   const indoorDoorTile = useMemo(
     () => ({ x: Math.floor(gridSize / 2) - 1, y: gridSize - 1 }),
@@ -188,21 +180,7 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
 
   const isSolidTile = (x, y) => {
     if (botTile && botTile.x === x && botTile.y === y) return true;
-    if (activeZone === 'garden') {
-      if (
-        x >= cottageFootprint.startX &&
-        x <= cottageFootprint.endX &&
-        y >= cottageFootprint.startY &&
-        y <= cottageFootprint.endY
-      ) {
-        return true;
-      }
-    }
-    return currentPlaced.some((p) => {
-      if (p.x !== x || p.y !== y) return false;
-      const item = CATALOG_BY_ID[p.itemId];
-      return item?.layer !== 'floor' && !item?.walkable;
-    });
+    return isTaken(activeZone, activePlot, x, y);
   };
 
   const tendPlant = (placed) => {
@@ -605,6 +583,7 @@ export default function PlotCanvas({ waterSplashTrigger = 0 }) {
           <Suspense fallback={null}>
             <WorldScene
               zone={activeZone}
+              placeId={visitState?.plotId || 'home'}
               gridSize={gridSize}
               plot={activePlot}
               placed={currentPlaced}
