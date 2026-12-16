@@ -126,7 +126,7 @@ export function Top({ spec }) {
         </>
       )}
 
-      {spec.rib && <Sheet y0={0.33} y1={0.366} off={open ? 0.013 : 0.006} rows={open ? [[0.33, gap, PI2 - gap], [0.366, gap, PI2 - gap]] : undefined} c={c} tex="knit" />}
+      {spec.rib && <Sheet y0={0.33} y1={0.366} off={open ? 0.013 : 0.006} rows={open ? [[0.33, gap, PI2 - gap], [0.366, gap, PI2 - gap]] : undefined} c={spec.over ? c : trim} tex="knit" />}
       {spec.hood && <Hood c={spec.hood} tex={tex} open={open} />}
       {spec.collar && <Collar c={spec.collar} />}
 
@@ -142,8 +142,15 @@ export function Top({ spec }) {
           );
         })}
 
+      {open && spec.hip && (
+        <group position={at(gap, 0.409, 0.021)}>
+          <Box s={[0.019, 0.029, 0.008]} c="#D9B975" r={0.004} shadow={false} />
+          <Ring r={0.009} t={0.0035} p={[0, -0.019, 0.003]} c="#FFDE94" shadow={false} />
+        </group>
+      )}
       {spec.pocket && (
         <>
+          <Piece g={tubeOf([-0.44, 0, 0.44].map((a) => at(a, 0.492, 0.012)), [0.004, 0.004, 0.004])} c={trim} shadow={false} />
           <Sheet rows={[[0.385, -0.78, 0.78], [0.425, -0.78, 0.78], [0.492, -0.44, 0.44]]} off={0.011} c={c} tex={tex} />
           {[-1, 1].map((s) => (
             <Piece key={s} g={tubeOf([at(s * 0.78, 0.425, 0.011), at(s * 0.6, 0.462, 0.012), at(s * 0.44, 0.492, 0.011)], [0.0055, 0.0055, 0.0055])} c="#8F8A82" shadow={false} />
@@ -229,8 +236,8 @@ function Vest({ c, edge }) {
 
 // Arm shapes, from the shoulder. `hold` brings the hand up in front, ready to carry something.
 const ARM = {
-  rest: { path: [[-0.045, 0.004, 0], [0.058, -0.105, 0.0], [0.112, -0.235, 0.012]], cuff: [0.12, -0.254, 0.014], hand: [0.136, -0.298, 0.018] },
-  hold: { path: [[-0.045, 0.004, 0], [0.078, -0.105, 0.025], [0.118, -0.1, 0.14]], cuff: [0.122, -0.094, 0.162], hand: [0.127, -0.078, 0.205] },
+  rest: { path: [[-0.045, 0.004, 0], [0.065, -0.105, 0.0], [0.138, -0.222, 0.012]], cuff: [0.151, -0.244, 0.014], hand: [0.175, -0.282, 0.018] },
+  hold: { path: [[-0.045, 0.004, 0], [0.081, -0.117, 0.025], [0.145, -0.124, 0.14]], cuff: [0.152, -0.118, 0.162], hand: [0.164, -0.108, 0.205] },
 };
 
 export function Arm({ spec, skin, pose = 'rest', children }) {
@@ -253,7 +260,7 @@ export function Arm({ spec, skin, pose = 'rest', children }) {
       ) : (
         <>
           <Piece g={tubeOf([path[0], [0.012, -0.03, 0], path[1], path[2]], [0.03, 0.057, 0.066, 0.068], { rows: 18 })} c={spec.c} tex={spec.tex} />
-          <Piece g={tubeOf([back(0.03), cuff, cuff.map((n, i) => n + dir[i] * 0.012)], [0.058, 0.056, 0.05], { rows: 6 })} c={spec.cuff || spec.c} tex={spec.rib ? 'knit' : undefined} />
+          <Piece g={tubeOf([back(0.03), cuff, cuff.map((n, i) => n + dir[i] * 0.012)], [0.058, 0.056, 0.05], { rows: 6 })} c={spec.cuff || (spec.rib ? spec.trim : spec.c)} tex={spec.rib ? 'knit' : undefined} />
         </>
       )}
       {spec.lower && <Piece g={span(on(0.72), on(1.02), 0.0715)} c={spec.lower} />}
@@ -310,18 +317,22 @@ export function Hips({ spec }) {
 // Drawn from the hip joint at height 0.3, so y here is (height - 0.3).
 export function Leg({ spec, skin, shoe, side }) {
   const y = (h) => h - 0.3;
-  const out = side * 0.006;
+  const out = side * 0.014;
   return (
     <>
       {spec.skirt || spec.len > 0.15 ? <Piece g={tubeOf([[0, y(0.25), 0], [0, y(0.09), 0]], [0.044, 0.042])} c={skin} /> : null}
       {!spec.skirt && (
-        <Piece g={tubeOf([[0, y(0.3), 0], [out, y(0.21), 0.004], [out, y(spec.len), 0.002]], [0.073, 0.072, 0.071])} c={spec.c} tex={spec.tex} />
+        <Piece g={tubeOf([[0, y(0.3), 0], [out, y(0.21), 0.004], [out, y(spec.len), 0.002]], [0.075, 0.077, 0.064])} c={spec.c} tex={spec.tex} />
       )}
+      {spec.cargo && <Piece g={tubeOf([[out, y(0.106), 0], [out, y(0.123), 0.004], [out, y(0.144), 0]], [0.065, 0.074, 0.068], { rows: 6 })} c={spec.c} />}
       {spec.cuff && <Piece g={tubeOf([[out, y(0.112), 0.002], [out, y(0.158), 0.002]], [0.073, 0.0735], { rows: 4 })} c={spec.cuff} tex="denim" />}
       {spec.cargo && (
         <>
-          <Box s={[0.028, 0.072, 0.07]} r={0.01} p={[side * 0.071, y(0.195), 0.006]} c={spec.c} />
-          <Box s={[0.033, 0.024, 0.076]} r={0.008} p={[side * 0.071, y(0.228), 0.006]} c={spec.trim} />
+          <group position={[side * 0.068, y(0.207), 0.042]} rotation={[0, side * 0.83, 0]}>
+            <Box s={[0.084, 0.088, 0.036]} r={0.01} c={spec.c} />
+            <Box s={[0.091, 0.03, 0.04]} r={0.008} p={[0, 0.03, 0.005]} c={spec.trim} />
+            <Ball r={0.006} p={[0, 0.03, 0.026]} c="#EDD1A1" shadow={false} />
+          </group>
         </>
       )}
       <Shoe shoe={shoe} y={y} side={side} />
@@ -338,15 +349,15 @@ export function shoeSpec(id, v) {
 
 function Shoe({ shoe, y, side }) {
   return (
-    <group position={[side * 0.004, y(0), 0.018]} rotation={[0, side * 0.2, 0]}>
+    <group position={[side * 0.014, y(0), 0.018]} rotation={[0, side * 0.24, 0]} scale={[1.1, 1, 1.08]}>
       <Piece g={tubeOf([[0, 0.016, -0.07], [0, 0.016, -0.03], [0, 0.016, 0.06], [0, 0.016, 0.1]], [0.046, 0.062, 0.067, 0.045], { thick: 0.25, rows: 14 })} c={shoe.sole} />
       <Piece g={tubeOf([[0, 0.048, -0.064], [0, 0.056, -0.02], [0, 0.05, 0.05], [0, 0.042, 0.094]], [0.04, 0.054, 0.06, 0.038], { thick: 0.72, rows: 16 })} c={shoe.c} />
       {shoe.boot && (
         <>
           <Piece g={tubeOf([[0, 0.06, -0.018], [0, 0.118, -0.018]], [0.055, 0.056], { rows: 5 })} c={shoe.c} />
           <Ring r={0.05} t={0.011} p={[0, 0.118, -0.014]} rotation={[Math.PI / 2, 0, 0]} c={shoe.sole} />
-          {[[0.094, 0.035], [0.084, 0.052], [0.076, 0.07]].map(([h, z]) => (
-            <Box key={z} s={[0.052, 0.009, 0.01]} r={0.004} p={[0, h, z - 0.002]} rotation={[0.5, 0, 0]} c="#F0DDB4" shadow={false} />
+          {[[0.099, 0.041], [0.091, 0.058], [0.082, 0.075]].map(([h, z]) => (
+            <Box key={z} s={[0.062, 0.01, 0.012]} r={0.004} p={[0, h, z - 0.002]} rotation={[0.5, 0, 0]} c="#F0DDB4" shadow={false} />
           ))}
         </>
       )}

@@ -129,7 +129,7 @@ export function DockBar({ children, label }) {
       aria-label={label}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:pb-5"
     >
-      <div className="float pointer-events-auto flex w-full gap-1 rounded-[22px] p-1.5 sm:w-auto">{children}</div>
+      <div className="game-dock float pointer-events-auto flex w-full gap-1 rounded-[22px] p-1.5 sm:w-auto">{children}</div>
     </nav>
   );
 }

@@ -2,11 +2,11 @@ import React from 'react';
 import { HEAD_Y, faceLine, facePatch, hairCap, headAt, headGeo, headZ, lock, tubeOf } from './geo.js';
 import { Ball, Piece, Ring } from './Parts.jsx';
 
-const EYE = { x: 0.108, y: -0.055 };
+const EYE = { x: 0.118, y: -0.043 };
 
 function Eyes({ style, brow, lidsRef, skin }) {
   const { x, y } = EYE;
-  const iris = style === 'lashes' ? '#443B3C' : '#33221A';
+  const iris = style === 'lashes' ? '#624640' : '#3B251F';
   const tall = style === 'focused' ? 0.82 : 1;
   return [-1, 1].map((s) => {
     if (style === 'cozy') {
@@ -19,10 +19,15 @@ function Eyes({ style, brow, lidsRef, skin }) {
     }
     return (
       <group key={s}>
-        <Piece g={facePatch(s * x, y, 0.046, 0.06 * tall, 0.0015)} c="#FFFDF8" rough={0.5} shadow={false} />
-        <Piece g={facePatch(s * (x - 0.007), y, 0.035, 0.0545 * tall, 0.0055)} c={iris} rough={0.35} shadow={false} />
-        {style === 'lashes' && <Piece g={facePatch(s * (x - 0.007), y - 0.003, 0.0165, 0.029, 0.008)} c="#1E1819" rough={0.35} shadow={false} />}
+        <Piece g={facePatch(s * x, y, 0.054, 0.063 * tall, 0.0015)} c="#FFFDF8" rough={0.5} shadow={false} />
+        <Piece g={facePatch(s * (x - 0.007), y, 0.039, 0.058 * tall, 0.0055)} c={iris} rough={0.35} shadow={false} />
+        {style === 'lashes' && <Piece g={facePatch(s * (x - 0.007), y - 0.003, 0.021, 0.035, 0.008)} c="#1E1819" rough={0.35} shadow={false} />}
         <Piece g={facePatch(s * (x - 0.007) + 0.012, y + 0.024, 0.0095, 0.0125, 0.0098)} c="#FFFFFF" glow="#FFFFFF" shadow={false} />
+        <Piece
+          g={faceLine([[-0.052, 0.009], [-0.036, 0.047], [0, 0.063], [0.036, 0.048], [0.053, 0.003]]
+            .map(([dx, dy]) => [s * (x + dx), y + dy * tall]), style === 'lashes' ? 0.009 : 0.007, 0.006, 0.75)}
+          c="#422928" shadow={false}
+        />
         {style === 'starry' && (
           <>
             <Piece g={facePatch(s * (x - 0.007) - 0.011, y - 0.022, 0.0075, 0.0085, 0.0098)} c="#FFFFFF" glow="#FFFFFF" shadow={false} />
@@ -30,12 +35,12 @@ function Eyes({ style, brow, lidsRef, skin }) {
           </>
         )}
         {style === 'lashes' &&
-          [[0.034, 0.042, 0.018, 0.016], [0.043, 0.024, 0.02, 0.007], [0.046, 0.004, 0.018, -0.002]].map(([dx, dy, lx, ly], i) => (
-            <Piece key={i} g={faceLine([[s * (x + dx), y + dy], [s * (x + dx + lx / 2), y + dy + ly * 0.4], [s * (x + dx + lx), y + dy + ly]], 0.005, 0.005)} c="#2A2122" shadow={false} />
+          [[0.037, 0.046, 0.022, 0.018], [0.048, 0.03, 0.022, 0.009]].map(([dx, dy, lx, ly], i) => (
+            <Piece key={i} g={faceLine([[s * (x + dx), y + dy], [s * (x + dx + lx / 2), y + dy + ly * 0.4], [s * (x + dx + lx), y + dy + ly]], 0.006, 0.006, 0.45)} c="#2A2122" shadow={false} />
           ))}
         {/* Lid, shown for a moment when blinking */}
         <group ref={(g) => { if (lidsRef) lidsRef.current[s < 0 ? 0 : 1] = g; }} visible={false}>
-          <Piece g={facePatch(s * x, y, 0.049, 0.063, 0.0125)} c={skin} shadow={false} />
+          <Piece g={facePatch(s * x, y, 0.058, 0.069, 0.015)} c={skin} shadow={false} />
           <Piece g={faceLine([[s * (x - 0.04), y - 0.006], [s * x, y - 0.026], [s * (x + 0.04), y - 0.006]], 0.0055, 0.016)} c="#33221A" shadow={false} />
         </group>
         <Brow s={s} c={brow} style={style} />
@@ -45,7 +50,7 @@ function Eyes({ style, brow, lidsRef, skin }) {
 }
 
 function Brow({ s, c, style }) {
-  const y = style === 'focused' ? 0.022 : 0.034;
+  const y = style === 'focused' ? 0.032 : 0.044;
   const inner = style === 'focused' ? -0.016 : 0.003;
   return (
     <Piece
@@ -70,8 +75,8 @@ export default function Head({ appearance, skin, hair, blush, hat, hood, lidsRef
       {/* Ears */}
       {!hood &&
         [-1, 1].map((s) => (
-          <group key={s} position={[s * 0.298, -0.075, -0.005]} rotation={[0, s * 0.35, 0]}>
-            <Ball r={0.056} s={[0.62, 1.08, 0.85]} c={skin.hex} />
+          <group key={s} position={[s * 0.298, -0.074, 0.012]} rotation={[0, s * 0.35, 0]}>
+            <Ball r={0.056} s={[0.78, 1.14, 0.92]} c={skin.hex} />
             <Ball r={0.034} s={[0.5, 1.1, 0.7]} p={[s * 0.019, -0.002, 0.018]} c={skin.shadow} shadow={false} />
           </group>
         ))}
@@ -84,7 +89,7 @@ export default function Head({ appearance, skin, hair, blush, hat, hood, lidsRef
         <Ball r={0.023} s={[1.2, 0.8, 0.8]} p={[0, -0.098, headZ(0, -0.098) + 0.006]} c={tint(skin.shadow, 1.06)} shadow={false} />
       )}
       <Piece
-        g={faceLine([[-0.052, -0.152], [-0.03, -0.167], [0, -0.173], [0.03, -0.167], [0.052, -0.152]], 0.0052)}
+        g={faceLine([[-0.072, -0.139], [-0.043, -0.161], [0, -0.17], [0.043, -0.161], [0.072, -0.139]], 0.007, 0.004, 0.32)}
         c={tint(skin.shadow, 0.56)}
         shadow={false}
       />
@@ -95,7 +100,7 @@ export default function Head({ appearance, skin, hair, blush, hat, hood, lidsRef
               <Piece key={`${s}${x}`} g={facePatch(s * x, y, 0.006, 0.006, 0.001)} c={blush.hex} shadow={false} />
             ))
           ) : (
-            <Piece key={s} g={facePatch(s * 0.172, -0.138, 0.036, 0.025, 0.0008)} c={blush.hex} mat={{ transparent: true, opacity: 0.5, depthWrite: false }} shadow={false} />
+            <Piece key={s} g={facePatch(s * 0.184, -0.123, 0.044, 0.027, 0.002)} c={blush.hex} mat={{ transparent: true, opacity: 0.62, depthWrite: false }} shadow={false} />
           )
         )}
       {!hood && <Hair style={appearance.hairStyle} c={hair.hex} hi={hair.highlight} hat={hat} />}
@@ -110,19 +115,21 @@ const mirror = (stops) => stops.map(([az, ...rest]) => [-az, ...rest]);
 /* Messy boyish hair: a cap, a chunky swept fringe, side flicks and cowlicks on the crown. */
 const TOUSLED = {
   fringe: [
-    [[0.5, 0.25, 1.09, 0.07], [0.95, 0.72, 1.14, 0.1], [1.2, 1.3, 1.09, 0.004]],
-    [[0.25, 0.2, 1.1, 0.07], [0.6, 0.7, 1.17, 0.1], [0.86, 1.26, 1.1, 0.004]],
-    [[0.1, 0.2, 1.1, 0.07], [0.28, 0.72, 1.19, 0.095], [0.46, 1.29, 1.1, 0.004]],
-    [[0.0, 0.2, 1.12, 0.07], [-0.08, 0.75, 1.2, 0.1], [0.1, 1.33, 1.1, 0.004]],
-    [[-0.1, 0.2, 1.1, 0.07], [-0.45, 0.72, 1.18, 0.095], [-0.32, 1.28, 1.1, 0.004]],
-    [[-0.3, 0.2, 1.1, 0.07], [-0.8, 0.7, 1.16, 0.1], [-0.74, 1.27, 1.1, 0.004]],
+    [[0.5, 0.25, 1.09, 0.07], [0.95, 0.72, 1.14, 0.107], [1.2, 1.3, 1.09, 0.004]],
+    [[0.25, 0.2, 1.1, 0.07], [0.6, 0.7, 1.17, 0.1], [0.69, 1.25, 1.1, 0.004]],
+    [[0.1, 0.2, 1.1, 0.07], [0.28, 0.72, 1.19, 0.095], [0.19, 1.2, 1.1, 0.004]],
+    [[0.0, 0.2, 1.12, 0.07], [-0.03, 0.75, 1.2, 0.112], [-0.17, 1.35, 1.1, 0.004]],
+    [[-0.1, 0.2, 1.1, 0.07], [-0.41, 0.83, 1.18, 0.115], [-0.76, 1.37, 1.065, 0.004]],
+    [[-0.3, 0.2, 1.1, 0.07], [-0.8, 0.7, 1.16, 0.1], [-1.04, 1.36, 1.1, 0.004]],
     [[-0.55, 0.25, 1.09, 0.07], [-1.1, 0.75, 1.13, 0.1], [-1.14, 1.32, 1.09, 0.004]],
   ],
   sides: [
+    [[1.25, 0.65, 1.07, 0.06], [1.38, 1.27, 1.08, 0.074], [1.18, 1.88, 1.03, 0.006]],
+    [[-1.25, 0.65, 1.07, 0.06], [-1.38, 1.27, 1.08, 0.074], [-1.18, 1.88, 1.03, 0.006]],
     [[1.0, 0.5, 1.12, 0.055], [1.25, 0.98, 1.17, 0.075], [1.2, 1.5, 1.1, 0.004]],
-    [[1.35, 0.6, 1.12, 0.055], [1.62, 1.08, 1.2, 0.08], [1.52, 1.6, 1.22, 0.004]],
+    [[1.35, 0.6, 1.12, 0.055], [1.62, 1.08, 1.2, 0.08], [1.52, 1.28, 1.28, 0.004]],
     [[-1.05, 0.5, 1.12, 0.055], [-1.25, 1.0, 1.17, 0.075], [-1.18, 1.5, 1.1, 0.004]],
-    [[-1.4, 0.6, 1.12, 0.055], [-1.65, 1.1, 1.2, 0.08], [-1.54, 1.62, 1.22, 0.004]],
+    [[-1.4, 0.6, 1.12, 0.055], [-1.65, 1.1, 1.2, 0.08], [-1.54, 1.32, 1.28, 0.004]],
     [[1.9, 1.1, 1.1, 0.06], [2.0, 1.65, 1.12, 0.07], [1.85, 2.1, 1.17, 0.004]],
     [[-1.9, 1.1, 1.1, 0.06], [-2.0, 1.65, 1.12, 0.07], [-1.85, 2.1, 1.17, 0.004]],
     [[2.5, 1.2, 1.1, 0.06], [2.55, 1.75, 1.1, 0.07], [2.4, 2.2, 1.1, 0.004]],
@@ -139,6 +146,15 @@ const TOUSLED = {
 };
 
 /* Soft parted fringe. */
+const SWEPT = [
+  [[-0.38, 0.3, 1.07, 0.07], [-0.72, 0.85, 1.12, 0.11], [-1.26, 1.5, 1.055, 0.006]],
+  [[-0.38, 0.2, 1.07, 0.07], [-0.48, 0.74, 1.12, 0.105], [-0.95, 1.32, 1.07, 0.004]],
+  [[-0.35, 0.25, 1.07, 0.07], [-0.21, 0.88, 1.135, 0.092], [0.06, 1.32, 1.07, 0.004]],
+  [[-0.25, 0.2, 1.07, 0.07], [0.12, 0.76, 1.15, 0.12], [0.63, 1.29, 1.075, 0.004]],
+  [[-0.16, 0.17, 1.07, 0.07], [0.52, 0.68, 1.14, 0.115], [1.13, 1.4, 1.08, 0.005]],
+  [[0.08, 0.18, 1.07, 0.07], [0.97, 0.81, 1.1, 0.1], [1.33, 1.52, 1.06, 0.006]],
+];
+
 const PARTED = [
   [[0.45, 0.28, 1.06, 0.07], [0.95, 0.78, 1.1, 0.1], [1.25, 1.42, 1.06, 0.006]],
   [[0.35, 0.24, 1.07, 0.07], [0.62, 0.74, 1.12, 0.1], [0.95, 1.32, 1.07, 0.006]],
@@ -159,7 +175,7 @@ function Tie({ at, c, r = 0.034, rot }) {
 }
 
 function Hair({ style = 'tousled', c, hi, hat }) {
-  const soft = `#${mix(c, hi, 0.35)}`;
+  const soft = `#${mix(c, hi, 0.52)}`;
   const base = { c, hi: soft };
   const k = hat ? 1.02 : 1.08;
 
@@ -168,7 +184,7 @@ function Hair({ style = 'tousled', c, hi, hat }) {
     const grow = (l) => (spiky ? l.map((s) => s.map(([a, p, q, r], i) => [a, p, i === 2 ? q + 0.14 : q, r])) : l);
     return (
       <>
-        <Piece g={hairCap(0.72, 1.4, 2.15, hat ? 1.02 : 1.09)} c={c} />
+        <Piece g={hairCap(0.92, 1.63, 2.15, hat ? 1.02 : 1.09)} c={c} />
         <Locks list={hat ? TOUSLED.fringe.map(tuck) : TOUSLED.fringe} {...base} />
         <Locks list={grow(hat ? TOUSLED.sides.map(tuck) : TOUSLED.sides)} {...base} />
         {!hat && <Locks list={grow(TOUSLED.top)} {...base} />}
@@ -200,7 +216,9 @@ function Hair({ style = 'tousled', c, hi, hat }) {
 
   // Everything else starts from a smooth cap with a fringe.
   const fringe =
-    style === 'side_part'
+    style === 'low_pigtails'
+      ? SWEPT
+      : style === 'side_part'
       ? [
           [[-0.5, 0.35, 1.07, 0.05], [0.1, 0.72, 1.15, 0.1], [0.95, 1.2, 1.08, 0.006]],
           [[-0.55, 0.3, 1.07, 0.05], [0.45, 0.6, 1.14, 0.1], [1.25, 1.25, 1.07, 0.006]],
@@ -219,11 +237,12 @@ function Hair({ style = 'tousled', c, hi, hat }) {
       {style !== 'short_crop' && style !== 'side_part' && <Locks list={[STRAND, mirror(STRAND)]} {...base} thick={0.5} />}
       {style === 'low_pigtails' &&
         [-1, 1].map((s) => (
-          <group key={s}>
-            <Tie at={[s * 0.262, -0.205, -0.075]} c="#5B4A47" rot={[0.5, s * 0.9, 0]} />
-            {tail(s, [[0.245, -0.19, -0.075], [0.305, -0.222, -0.07], [0.335, -0.285, -0.06], [0.315, -0.35, -0.05]], [0.03, 0.058, 0.056, 0.004])}
-            {tail(s, [[0.255, -0.2, -0.075], [0.345, -0.222, -0.075], [0.375, -0.275, -0.07], [0.378, -0.325, -0.06]], [0.02, 0.042, 0.036, 0.003])}
-            {tail(s, [[0.25, -0.2, -0.075], [0.275, -0.25, -0.05], [0.277, -0.3, -0.035], [0.262, -0.338, -0.02]], [0.02, 0.042, 0.034, 0.003])}
+          <group key={s} position={[-s * 0.009, 0.022, 0]}>
+            {tail(s, [[0.155, -0.115, -0.098], [0.214, -0.175, -0.088], [0.27, -0.21, -0.075]], [0.076, 0.07, 0.037])}
+            <Tie at={[s * 0.262, -0.205, -0.075]} c="#9B5344" rot={[0.5, s * 0.9, 0]} />
+            {tail(s, [[0.245, -0.19, -0.075], [0.305, -0.222, -0.07], [0.335, -0.285, -0.06], [0.345, -0.33, -0.05]], [0.03, 0.058, 0.056, 0.004])}
+            {tail(s, [[0.255, -0.2, -0.075], [0.345, -0.222, -0.075], [0.375, -0.275, -0.07], [0.41, -0.29, -0.06]], [0.02, 0.042, 0.036, 0.003])}
+            {tail(s, [[0.25, -0.2, -0.075], [0.275, -0.25, -0.05], [0.277, -0.3, -0.035], [0.29, -0.33, -0.02]], [0.02, 0.042, 0.034, 0.003])}
           </group>
         ))}
       {style === 'cozy_bob' && (
@@ -265,7 +284,7 @@ function Hair({ style = 'tousled', c, hi, hat }) {
 
 // Keeps hair close to the head so it fits under a hat.
 const tuck = (stops) =>
-  stops.map(([a, p, k, r], i) => [a, i ? p + (Math.abs(a) < 1.3 ? [0, 0.28, 0.08][i] : 0.16) : p, Math.min(k, [0.97, 0.985, 1.09][i]), r * [0.3, 0.6, 1][i]]);
+  stops.map(([a, p, k, r], i) => [a, i ? p + (Math.abs(a) < 1.3 ? [0, 0.28, 0.08][i] : 0.16) : p, Math.min(k, [0.97, 0.985, 1.065][i]), r * [0.3, 0.63, 1][i]]);
 
 function mix(a, b, t) {
   const x = parseInt(a.slice(1), 16);

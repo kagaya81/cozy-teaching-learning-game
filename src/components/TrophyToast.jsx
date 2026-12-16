@@ -3,7 +3,7 @@ import { CATALOG_BY_ID } from '../data/catalog.js';
 import { TROPHY_TIERS } from '../data/trophies.js';
 import { JobToast } from './WorldOverlay.jsx';
 import { Medal } from './TrophyCabinetModal.jsx';
-import { Coins } from './ui.jsx';
+import { CoinBurst, Coins } from './ui.jsx';
 import { useGameStore } from '../state/useGameStore.js';
 
 export default function TrophyToast() {
@@ -38,9 +38,12 @@ export default function TrophyToast() {
           onClick={dismissFrontTrophyToast}
           className="toast-in pointer-events-auto flex items-center gap-3.5 rounded-2xl bg-ink px-4 py-3 text-left text-white"
         >
-          <Medal tier={currentTrophy.tier} size={58} />
+          <span className="relative">
+            <CoinBurst />
+            <Medal tier={currentTrophy.tier} size={58} />
+          </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] text-white/85">{TROPHY_TIERS[currentTrophy.tier]?.label} trophy</span>
+            <span className="block text-[15px] text-sun">{TROPHY_TIERS[currentTrophy.tier]?.label} trophy</span>
             <span className="block font-display text-xl font-bold leading-tight">{currentTrophy.title}</span>
             {currentTrophy.unlockFurnitureId && (
               <span className="block text-[15px] leading-snug text-white/85">

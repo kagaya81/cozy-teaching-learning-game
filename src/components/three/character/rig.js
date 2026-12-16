@@ -28,8 +28,8 @@ export function poseRig(rig, dt, { moving = false, travelled = 0, waving = false
   const breath = Math.sin(c.t * 2.1);
   rig.legL.current.rotation.x = swing;
   rig.legR.current.rotation.x = -swing;
-  rig.armL.current.rotation.x = -swing * 0.8 * (1 - c.wave) - c.wave * 0.25;
-  rig.armL.current.rotation.z = -c.wave * (1.72 + Math.sin(c.t * 9) * 0.26) - breath * 0.012;
+  rig.armL.current.rotation.x = -swing * 0.8 * (1 - c.wave) - c.wave * 0.66;
+  rig.armL.current.rotation.z = -c.wave * (1.49 + Math.sin(c.t * 9) * 0.19) - breath * 0.012;
   rig.armR.current.rotation.x = swing * (holding ? 0.15 : 0.8);
   rig.armR.current.rotation.z = breath * 0.012;
   // A small rise as the legs pass each other, a slight sway, and a lean into the walk.

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Gift } from 'lucide-react';
 import { DAILY_REWARDS } from '../data/dailyRewards.js';
 import { useGameStore } from '../state/useGameStore.js';
-import ItemPicture from './three/ItemPicture.jsx';
-import { Coin, Coins, Sheet } from './ui.jsx';
+import { Coin, CoinBurst, Coins, Sheet } from './ui.jsx';
 
 export default function DailyLoginModal() {
   const {
@@ -59,12 +58,13 @@ export default function DailyLoginModal() {
             const today = !preview.alreadyClaimed && item.day === preview.rewardCycleDay;
             return (
               <li key={item.day} className="flex flex-col items-center text-center">
-                <span className="mb-1.5 flex h-12 items-end">
-                  {item.day === 7 ? <ItemPicture itemId="special_mystery_planter" size={50} /> : <Coin className="h-6 w-6 sm:h-8 sm:w-8" />}
+                <span className="relative mb-1.5 flex h-12 items-end">
+                  {justClaimed && item.day === preview.rewardCycleDay && <CoinBurst />}
+                  {item.day === 7 ? <Gift aria-label="Mystery planter" className="h-8 w-8 fill-sun text-ink sm:h-10 sm:w-10" /> : <Coin className="h-6 w-6 sm:h-8 sm:w-8" />}
                 </span>
                 <span
                   className={`flex w-full flex-col items-center justify-between rounded-t-xl pb-2 pt-2.5 ${
-                    today ? 'bg-sun' : collected ? 'bg-sea text-white' : 'bg-mist'
+                    today ? 'daily-prize bg-sun' : collected ? 'bg-sea text-white' : 'bg-mist'
                   }`}
                   style={{ height: 76 + item.day * 13 }}
                 >

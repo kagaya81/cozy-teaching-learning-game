@@ -1,23 +1,14 @@
 import React, { useEffect } from 'react';
-import { Award } from 'lucide-react';
+import { Award, Zap, Settings, Network, DraftingCompass, Cpu, Leaf, Fan, Sprout, Boxes } from 'lucide-react';
 import { MODULES } from '../data/modules/index.js';
 import { useGameStore } from '../state/useGameStore.js';
 import { play } from '../utils/sfx.js';
 import { Sheet, bookColor, milestones, nextStep } from './ui.jsx';
 
-// Slightly different sizes, so the row reads as real books.
-const HEIGHTS = [340, 312, 356, 330, 300, 344, 362, 320, 336];
-const INSETS = [0, 14, 4, 20, 8, 0, 16, 6, 12];
-
-function Pips({ done, vertical }) {
-  return (
-    <span className={`flex gap-1.5 ${vertical ? 'justify-center' : ''}`} aria-hidden="true">
-      {done.map((d, i) => (
-        <span key={i} className={`h-2.5 w-2.5 rounded-full ${d ? 'bg-sun' : 'bg-white/30'}`} />
-      ))}
-    </span>
-  );
-}
+const SUBJECTS = {
+  E225: Zap, E226: Settings, E227: Network, E229: DraftingCompass,
+  E301: Cpu, E315: Leaf, E382: Fan, E384: Sprout, E388: Boxes,
+};
 
 const CHEAT_COINS = 99999;
 const CHEAT_KEYS = [
@@ -62,7 +53,9 @@ export default function BookshelfModal() {
     const count = done.filter(Boolean).length;
     return {
       mod,
-      done,
+      count,
+      total: done.length,
+      Icon: SUBJECTS[mod.code],
       mastered: Boolean(unlockedTrophies[mod.masteryTrophyId]),
       label: `${mod.code} ${mod.title}, ${count} of ${done.length} parts done`,
       open: () => openModal('module', { moduleCode: mod.code }),
@@ -73,7 +66,7 @@ export default function BookshelfModal() {
     <Sheet
       label="Bookshelf"
       title="Pick a book"
-      lead="Each has notes, a quiz and a challenge. Finish all four dots to win its trophy for your home."
+      lead="Each has notes, a quiz and a challenge. Complete all four parts to earn a trophy for your cottage."
       onClose={closeModal}
       closeId="btn-close-bookshelf"
       width="max-w-[1080px]"
@@ -92,53 +85,33 @@ export default function BookshelfModal() {
           </div>
         )}
 
-        {/* Wide screens: spines standing on a shelf */}
-        <div className="px-7 pt-5 max-[899px]:hidden">
-          <div className="flex items-end gap-1.5 px-3">
-            {books.map(({ mod, done, mastered, label, open }, i) => (
-              <button
-                key={mod.code}
-                id={`btn-book-${mod.code.toLowerCase()}`}
-                type="button"
-                aria-label={label}
-                onClick={open}
-                className="book relative flex min-w-0 flex-1 flex-col items-center rounded-t-md px-1.5 pb-4 pt-4 text-white"
-                style={{ height: HEIGHTS[i], backgroundColor: bookColor(mod) }}
-              >
-                <span className="font-display text-2xl font-extrabold">{mod.code}</span>
-                <span className="mt-2 h-1 w-full rounded-full bg-white/25" />
-                <span className="flex min-h-0 flex-1 items-center py-3 text-left font-display text-[19px] font-semibold leading-[1.15] [writing-mode:vertical-rl]">
-                  {mod.title}
-                </span>
-                {mastered ? <Award className="h-7 w-7 text-sun" aria-hidden="true" /> : <Pips done={done} vertical />}
-              </button>
-            ))}
-          </div>
-          <div className="h-5 rounded-sm bg-[#A66B3F]" />
-          <div className="mx-2 mb-7 h-2 bg-[#7C4B29]" />
-        </div>
-
-        {/* Narrow screens: the same books lying in a pile */}
-        <div className="px-4 pb-6 min-[900px]:hidden">
-          {books.map(({ mod, done, mastered, label, open }, i) => (
+        <div className="library-grid">
+          {books.map(({ mod, count, total, Icon, mastered, label, open }) => (
             <button
               key={mod.code}
+              id={`btn-book-${mod.code.toLowerCase()}`}
               type="button"
               aria-label={label}
               onClick={open}
-              className="mb-1 flex min-h-[60px] items-center gap-3 rounded-r-md rounded-l-sm px-3.5 py-2 text-left text-white"
-              style={{
-                width: `calc(100% - ${INSETS[i]}px)`,
-                marginLeft: INSETS[(i + 4) % 9] / 2,
-                backgroundColor: bookColor(mod),
-              }}
+              className="book"
+              style={{ backgroundColor: bookColor(mod) }}
             >
-              <span className="font-display text-xl font-extrabold">{mod.code}</span>
-              <span className="min-w-0 flex-1 font-display text-base font-semibold leading-tight">{mod.title}</span>
-              {mastered ? <Award className="h-7 w-7 text-sun" aria-hidden="true" /> : <Pips done={done} />}
+              <span className="book-stamp"><Icon size={30} aria-hidden="true" /></span>
+              <span className="flex items-center gap-2 text-sm font-bold tracking-wider text-[#fff0bc]">
+                {mod.code}
+                {mastered && <Award size={20} aria-label="Mastered" />}
+              </span>
+              <span className="font-display text-lg font-semibold leading-tight">{mod.title}</span>
+              <span className="flex items-center gap-2 pt-1 text-sm font-bold">
+                <span className="flex flex-1 gap-1" aria-hidden="true">
+                  {Array.from({ length: total }, (_, i) => (
+                    <span key={i} className={`h-1.5 flex-1 rounded-full ${i < count ? 'bg-sun' : 'bg-white/30'}`} />
+                  ))}
+                </span>
+                {count}/{total}
+              </span>
             </button>
           ))}
-          <div className="h-4 rounded-sm bg-[#A66B3F]" />
         </div>
       </div>
     </Sheet>

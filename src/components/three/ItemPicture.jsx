@@ -17,6 +17,7 @@ const VIEWS = {
   garden_stone_path: FLAT,
   garden_wood_deck: FLAT,
   garden_pond: { turn: 0.5, tilt: 0.7 },
+  garden_telescope: { turn: -0.12, tilt: 0.22 },
   furn_ac_split: ON_WALL,
   furn_green_poster: ON_WALL,
   furn_cad_desk: { turn: 0.5, tilt: 0.35 },

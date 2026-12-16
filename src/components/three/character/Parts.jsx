@@ -5,9 +5,22 @@ import { cached, fabric } from './geo.js';
 
 /* Mesh helpers. Geometry is shared, so nothing here disposes it. */
 
+// Shade grazing angles in warm ink, keeping the original lighting and fabric detail.
+// This shares the standard material pass across the world and portrait renderers.
+function inkEdges(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    `float facing = abs(dot(normal, normalize(vViewPosition)));
+     float ink = 1.0 - smoothstep(0.12, 0.46, facing);
+     outgoingLight *= mix(vec3(1.0), vec3(0.43, 0.28, 0.24), ink);
+     #include <opaque_fragment>`
+  );
+}
+
 export function Mat({ c, tex, two, glow, rough = 0.82, ...rest }) {
   return (
     <meshStandardMaterial
+      onBeforeCompile={inkEdges}
       color={c}
       roughness={rough}
       map={tex ? fabric(tex) : null}

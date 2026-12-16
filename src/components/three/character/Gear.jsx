@@ -147,9 +147,14 @@ export function Glasses({ id, v }) {
     // Worn round the neck, ready for dusty work.
     return (
       <group position={[0, 0.655, 0.152]} rotation={[-0.3, 0, 0]}>
-        <Box s={[0.205, 0.088, 0.045]} r={0.035} c="#B8C2C4" />
-        <Box s={[0.178, 0.064, 0.03]} r={0.026} p={[0, 0, 0.015]} c={p} rough={0.15} mat={{ metalness: 0.1 }} />
-        <Box s={[0.04, 0.02, 0.012]} r={0.005} p={[-0.045, 0.012, 0.029]} rotation={[0, 0, 0.5]} c="#FFFFFF" shadow={false} />
+        <Box s={[0.208, 0.075, 0.042]} r={0.019} c={s} />
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.05, 0, 0.009]} rotation={[0, side * 0.18, 0]}>
+            <Box s={[0.103, 0.092, 0.044]} r={0.021} c="#46585A" />
+            <Box s={[0.085, 0.07, 0.025]} r={0.012} p={[0, 0, 0.021]} c={p} rough={0.25} />
+            <Box s={[0.012, 0.054, 0.004]} r={0.002} p={[-0.013, 0, 0.035]} rotation={[0, 0, -0.42]} c="#FFFFFF" shadow={false} />
+          </group>
+        ))}
         {[-1, 1].map((k) => (
           <Piece key={k} g={tubeOf([[k * 0.1, 0.005, -0.005], [k * 0.125, 0.045, -0.08], [k * 0.1, 0.07, -0.17]], [0.013, 0.013, 0.013], { thick: 0.5 })} c={s} />
         ))}
@@ -161,9 +166,9 @@ export function Glasses({ id, v }) {
     return (
       <group position={[0, 1, 0]}>
         <mesh geometry={headBand(-0.122, 0.008, -0.86, 0.86, 0.02)} dispose={null}>
-          <meshStandardMaterial color={ar ? p : '#E4F4FA'} transparent opacity={ar ? 0.5 : 0.36} roughness={0.12} side={2} depthWrite={false} emissive={ar ? p : '#000'} emissiveIntensity={ar ? 0.35 : 0} />
+          <meshStandardMaterial color={ar ? p : '#E4F4FA'} transparent opacity={ar ? 0.5 : 0.21} roughness={0.12} side={2} depthWrite={false} emissive={ar ? p : '#000'} emissiveIntensity={ar ? 0.35 : 0} />
         </mesh>
-        <Piece g={tubeOf([-0.95, -0.6, -0.3, 0, 0.3, 0.6, 0.95].map((a) => headRing(a, 0.011, 0.026).toArray()), Array(7).fill(0.0105), { rows: 34 })} c={s} />
+        <Piece g={tubeOf([-0.95, -0.6, -0.3, 0, 0.3, 0.6, 0.95].map((a) => headRing(a, 0.023, 0.026).toArray()), Array(7).fill(0.0105), { rows: 34 })} c={s} />
         <Piece g={tubeOf([-0.86, -0.5, -0.2, 0, 0.2, 0.5, 0.86].map((a, i) => headRing(a, i === 3 ? -0.098 : -0.123, 0.024).toArray()), Array(7).fill(0.005), { rows: 34 })} c={ar ? s : '#C9DCE4'} shadow={false} />
         <Temple c={s} y={-0.01} off={0.026} />
       </group>
@@ -376,7 +381,7 @@ export function Handheld({ id, v }) {
       return <Anemometer p={p} s={s} />;
     case 'hand_clipboard':
       return (
-        <group position={[-0.05, 0.07, 0.012]} rotation={[-0.25, 0.25, -0.16]}>
+        <group position={[-0.05, 0.025, 0.012]} rotation={[-0.25, 0.25, -0.16]}>
           <Box s={[0.185, 0.245, 0.013]} r={0.006} c={p} />
           <Box s={[0.16, 0.215, 0.004]} r={0.001} p={[0, -0.006, 0.0085]} c="#FFFEFA" shadow={false} />
           {[[-0.036, 0.048, 0.06, 0.036, '#F0B94A'], [0.036, 0.05, 0.05, 0.05, '#8CC59B'], [-0.045, 0.004, 0.04, 0.036, '#7BB383'], [0.004, 0.006, 0.04, 0.03, '#E9785F'], [0.046, -0.002, 0.034, 0.036, '#6FA4D6']].map(([x, y, w, h, c]) => (
@@ -394,7 +399,7 @@ export function Handheld({ id, v }) {
       );
     case 'hand_tablet':
       return (
-        <group position={[-0.05, 0.065, 0.012]} rotation={[-0.25, 0.25, -0.1]}>
+        <group position={[-0.05, 0.02, 0.012]} rotation={[-0.25, 0.25, -0.1]}>
           <Box s={[0.2, 0.255, 0.024]} r={0.016} c="#A7A8A6" />
           {[-1, 1].flatMap((x) => [-1, 1].map((y) => <Box key={`${x}${y}`} s={[0.052, 0.052, 0.031]} r={0.012} p={[x * 0.082, y * 0.11, 0]} c={p} />))}
           <Box s={[0.158, 0.208, 0.004]} r={0.002} p={[0, 0, 0.0125]} c="#1E3444" shadow={false} />

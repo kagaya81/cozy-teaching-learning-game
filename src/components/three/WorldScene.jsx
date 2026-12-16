@@ -189,7 +189,13 @@ function Window({ position, rotation = [0, 0, 0], w = 1.0, h = 0.95 }) {
         <Box key={i} p={[x, y, z]} s={[bw, bh, 0.07]} c="#7C5032" />
       ))}
       <Box p={[0, -h / 2 - 0.12, 0.08]} s={[w + 0.34, 0.06, 0.18]} c="#8C5E3C" />
-      <Ball p={[-0.3, -h / 2 - 0.02, 0.08]} r={0.06} c="#F4A9C0" />
+      <group position={[-0.26, -h / 2 - 0.09, 0.12]}>
+        <Cyl p={[0, 0.08, 0]} rt={0.11} rb={0.075} h={0.16} c="#d87850" />
+        {[-1, 0, 1].map((i) => (
+          <Ball key={i} p={[i * 0.066, 0.21, 0]} rotation={[0, 0, -i * 0.8]}
+            r={0.055} s={[0.9, 2, 0.72]} c={i ? '#57aa74' : '#88cc75'} />
+        ))}
+      </group>
       {/* Curtains */}
       <Cyl p={[0, h / 2 + 0.16, 0.12]} rt={0.02} h={w + 0.5} r={[0, 0, Math.PI / 2]} c="#C79A4B" />
       {[-1, 1].map((side) =>
@@ -197,6 +203,37 @@ function Window({ position, rotation = [0, 0, 0], w = 1.0, h = 0.95 }) {
           <Cyl key={`${side}${k}`} p={[side * (w / 2 + 0.12 - k * 0.075), 0.02, 0.1]} rt={0.045} rb={0.055} h={h + 0.26} c={k % 2 ? '#F3C9B4' : '#F8D8C6'} />
         ))
       )}
+    </NoRay>
+  );
+}
+
+// Two scalloped strings follow the walls, leaving the floor free for furniture.
+function FairyLights({ g }) {
+  const { night } = useSky();
+  const cord = useMemo(() => {
+    const points = Array.from({ length: g * 4 + 1 }, (_, i) =>
+      new THREE.Vector3(i / 4 - g / 2, 2.57 - 0.19 * Math.sin(i * Math.PI / 8) ** 2, 0)
+    );
+    return new THREE.CatmullRomCurve3(points);
+  }, [g]);
+  return (
+    <NoRay>
+      {[0, Math.PI / 2].map((angle) => (
+        <group key={angle} rotation={[0, angle, 0]}>
+          <group position={[0, 0, 0.22 - g / 2]}>
+            <mesh>
+              <tubeGeometry args={[cord, g * 8, 0.012, 5, false]} />
+              <meshStandardMaterial color="#73482c" />
+            </mesh>
+            {Array.from({ length: g * 2 }, (_, i) => (
+              <mesh key={i} position={cord.getPoint((i + 0.5) / (g * 2)).toArray()}>
+                <sphereGeometry args={[0.061, 8, 6]} />
+                <meshStandardMaterial color="#ffdb80" emissive="#ffbf55" emissiveIntensity={0.65 + night} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      ))}
     </NoRay>
   );
 }
@@ -238,6 +275,7 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
       <Box p={[0, WALL_H + 0.04, -half - 0.12]} s={[g + 0.6, 0.09, 0.33]} c="#8C5E3C" />
       <Box p={[-half - 0.12, WALL_H + 0.04, 0]} s={[0.33, 0.09, g + 0.6]} c="#8C5E3C" />
 
+      <FairyLights g={g} />
       {/* Windows */}
       {winX.map((i) => (
         <Window key={`b${i}`} position={[i + 0.5 - half, 1.6, -half + 0.01]} />
@@ -257,7 +295,7 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
         <Box p={[-half + 0.03, 0.07, 0]} s={[0.06, 0.14, g]} c="#FFF6E8" />
       </NoRay>
       {/* Warm room light that comes up in the evening */}
-      <pointLight position={[0, 2.6, 0]} intensity={2 + night * 18} distance={g * 2} color="#FFC98A" />
+      <pointLight position={[0, 2.6, 0]} intensity={3 + night * 17} distance={g * 2} color="#FFC98A" />
 
       {/* Glowing garden exit mat */}
       <NoRay position={[doorTile.x + 0.5 - half, 0.02, doorTile.y + 0.5 - half]}>
@@ -402,6 +440,13 @@ export const CottageExterior = React.memo(function CottageExterior({ g, footprin
               <Ball key={`${sd}${z}`} p={[sd * 1.1, WH + 0.78 + (z === 0 ? 0.02 : 0), z]} r={0.35} s={[1.2, 0.3, 1.2]} c="#7BC47F" />
             ))
           )}
+        {/* Round attic window tucked under the ridge */}
+        <group position={[0, WH + 0.49, D / 2 + 0.37]}>
+          <Cyl rt={0.34} h={0.09} r={[Math.PI / 2, 0, 0]} c="#fff1cd" />
+          <Cyl p={[0, 0, 0.05]} rt={0.267} h={0.04} r={[Math.PI / 2, 0, 0]} {...glass} />
+          <Box p={[0, 0, 0.08]} s={[0.045, 0.56, 0.04]} c="#fff1cd" />
+          <Box p={[0, 0, 0.08]} s={[0.56, 0.045, 0.04]} c="#fff1cd" />
+        </group>
         {/* Roof tile courses */}
         {roofId !== 'roof_green_sedum' &&
           [-1, 1].flatMap((sd) =>
@@ -434,9 +479,9 @@ export const CottageExterior = React.memo(function CottageExterior({ g, footprin
             <Box p={[0, 0, 0.065]} s={[0.04, 0.5, 0.02]} c="#FAF6EE" />
             <Box p={[0, 0, 0.065]} s={[0.6, 0.04, 0.02]} c="#FAF6EE" />
             <Box p={[0, -0.38, 0.1]} s={[0.8, 0.14, 0.18]} c="#8C5E3C" />
-            {[-0.22, 0, 0.22].map((fx, i) => (
-              <Ball key={fx} p={[fx, -0.28, 0.1]} r={0.07} c={['#F4A9C0', '#FDE68A', '#FCA5A5'][i]} />
-            ))}
+            <group position={[0, -0.39, 0.12]} scale={0.34}>
+              <Daisies palette={x < 0 ? 1 : 0} />
+            </group>
           </group>
         ))}
         <group position={[W / 2 + 0.02, 0.85, 0]} rotation={[0, Math.PI / 2, 0]}>
@@ -546,6 +591,48 @@ function ThirstyDrop({ y }) {
   );
 }
 
+// Batch stems, leaves and petals into one draw call per bed.
+function Daisies({ palette, base = 0.2 }) {
+  const flowers = useRef();
+  useLayoutEffect(() => {
+    const mesh = flowers.current;
+    const part = new THREE.Object3D();
+    let index = 0;
+    function paint(x, y, z, sx, sy, sz, angle, color) {
+      part.position.set(x, y, z);
+      part.scale.set(sx, sy, sz);
+      part.rotation.set(0, angle, 0);
+      part.updateMatrix();
+      mesh.setMatrixAt(index, part.matrix);
+      mesh.setColorAt(index++, new THREE.Color(color));
+    }
+    for (let i = 0; i < 12; i++) {
+      const x = -1 + (i % 6) * 0.4;
+      const z = i < 6 ? -0.18 : 0.18;
+      const h = 0.22 + seeded(i + palette * 12) * 0.2;
+      paint(x, h / 2, z, 0.022, h / 2, 0.022, 0, '#397a49');
+      paint(x + 0.06, h / 2, z, 0.1, 0.034, 0.054, i, '#66b952');
+      const color = ['#fff6d9', '#ff8296', '#bc9cff', '#ffad55'][(i + palette) % 4];
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3 + i;
+        paint(x + Math.cos(a) * 0.087, h, z - Math.sin(a) * 0.087, 0.083, 0.043, 0.053, a, color);
+      }
+      paint(x, h + 0.038, z, 0.067, 0.05, 0.067, 0, '#ffc332');
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [palette]);
+  return (
+    <NoRay position={[0, base, 0]}>
+      <instancedMesh ref={flowers} args={[undefined, undefined, 12 * 9]} receiveShadow>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshStandardMaterial />
+      </instancedMesh>
+    </NoRay>
+  );
+}
+
 const GardenGround = React.memo(function GardenGround({ g, ecoPatio }) {
   const half = g / 2;
   const grass = useMemo(() => makeGrassSheet(g), [g]);
@@ -580,12 +667,17 @@ const GardenGround = React.memo(function GardenGround({ g, ecoPatio }) {
       {[-0.28, 0.28].map((f, bi) => (
         <group key={f} position={[f * g, 0, half + 1.2]}>
           <Box p={[0, 0.1, 0]} s={[2.4, 0.2, 0.8]} c="#7A5338" />
-          {Array.from({ length: 12 }).map((_, i) => (
-            <group key={i} position={[-1 + (i % 6) * 0.4, 0.22, -0.2 + Math.floor(i / 6) * 0.4]}>
-              <Cyl p={[0, 0.1, 0]} rt={0.012} h={0.2} c="#4E9A5B" />
-              <Ball p={[0, 0.22, 0]} r={0.09} c={['#F4A9C0', '#FDE68A', '#C4B5FD', '#FCA5A5'][(i + bi) % 4]} />
-            </group>
+          {[-1, 1].map((side) => (
+            <Box key={side} p={[0, 0.18, side * 0.4]} s={[2.48, 0.12, 0.08]} c="#cd8954" />
           ))}
+          <Daisies palette={bi} />
+        </group>
+      ))}
+      {/* Keep loose wildflowers beyond the buildable tiles. */}
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * (half + 0.58), 0, -g * 0.2]}
+          rotation={[0, Math.PI / 2, 0]} scale={0.85}>
+          <Daisies palette={side < 0 ? 0 : 1} base={0} />
         </group>
       ))}
       <Picket g={g} />
@@ -809,6 +901,7 @@ function Scene(props) {
         color={sky.sun}
         castShadow
         shadow-mapSize={[2048, 2048]}
+        shadow-radius={3}
         shadow-bias={-0.0005}
         shadow-normalBias={0.03}
         shadow-camera-left={-(g / 2 + 5)}

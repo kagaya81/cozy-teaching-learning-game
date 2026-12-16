@@ -13,6 +13,18 @@ export function Coin({ className = 'h-5 w-5' }) {
   );
 }
 
+export function CoinBurst() {
+  return (
+    <span className="coin-burst" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => (
+        <span key={i} style={{ '--angle': `${i * 36}deg`, '--distance': i % 2 ? '78px' : '105px' }}>
+          <Coin />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function Coins({ n, plus = false, className = '' }) {
   return (
     <span className={`inline-flex items-center gap-1 align-middle font-display font-semibold tabular-nums ${className}`}>
@@ -127,7 +139,7 @@ export function MathText({ children }) {
 }
 
 // Module colours, deepened so white text on them is always readable.
-export const bookColor = (mod) => `color-mix(in oklab, ${mod.spineColor} 80%, black)`;
+export const bookColor = (mod) => `color-mix(in oklab, ${mod.spineColor} 70%, black)`;
 
 // What the student should do next in a module, or null when it is finished.
 export function nextStep(mod, progress = {}) {

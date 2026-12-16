@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import CharacterModel from './CharacterModel.jsx';
@@ -115,14 +115,9 @@ function Shooter() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
-  const [job, setJob] = useState(null);
+  // React can replay renders. Only remove the queued request after rendering it.
+  const job = useSyncExternalStore(subscribe, () => waiting[0] || null);
   const subject = useRef();
-
-  useEffect(() => {
-    const next = () => setJob((cur) => cur || waiting.shift() || null);
-    next();
-    return subscribe(next);
-  }, []);
 
   useLayoutEffect(() => {
     if (!job) return undefined;
@@ -131,7 +126,7 @@ function Shooter() {
     gl.render(scene, camera);
     pictures.set(job.key, gl.domElement.toDataURL('image/png'));
     const t = setTimeout(() => {
-      setJob(waiting.shift() || null);
+      if (waiting[0] === job) waiting.shift();
       tell();
     }, 0);
     return () => clearTimeout(t);
@@ -161,7 +156,10 @@ export function usePicture(key, makeJob) {
       const left = wanted.get(key) - 1;
       wanted.set(key, left);
       const at = waiting.findIndex((j) => j.key === key);
-      if (left < 1 && at >= 0) waiting.splice(at, 1);
+      if (left < 1 && at >= 0) {
+        waiting.splice(at, 1);
+        if (at === 0) tell();
+      }
     };
   }, [key]);
   return src;
