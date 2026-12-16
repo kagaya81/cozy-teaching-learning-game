@@ -100,25 +100,32 @@ export function Island({ half }) {
   );
 }
 
-function Sea({ sky }) {
+function Sea({ sky, half }) {
   const mat = useMemo(() => {
     const m = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
+        uHalf: { value: half },
         uSea: { value: new THREE.Color() },
         uFar: { value: new THREE.Color() },
       },
       vertexShader:
         'varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `
-        varying vec2 vP; uniform float uTime; uniform vec3 uSea; uniform vec3 uFar;
+        varying vec2 vP; uniform float uHalf; uniform float uTime; uniform vec3 uSea; uniform vec3 uFar;
         void main(){
           float d = length(vP);
           float w = sin(vP.x*0.9 + uTime*0.7 + sin(vP.y*0.55 + uTime*0.4)*1.6) * sin(vP.y*1.1 - uTime*0.5 + sin(vP.x*0.4)*1.3);
           float glint = smoothstep(0.82, 1.0, w) * (1.0 - smoothstep(20.0, 48.0, d));
           vec3 c = mix(uSea * 1.12, uSea * 0.9, smoothstep(10.0, 30.0, d));
           c = mix(c, uFar, smoothstep(26.0, 85.0, d));
-          c += glint * 0.22 * uSea;
+          // Follow the rounded shoreline, breaking the wave into moving ribbons.
+          vec2 q = abs(vP) - vec2(uHalf - 2.2);
+          float beach = length(max(q, 0.0)) - 3.5;
+          float crest = sin(beach * 6.5 + uTime * 1.65 + w * 0.95);
+          float surf = smoothstep(0.83, 1.0, crest) * (1.0 - smoothstep(0.3, 2.8, beach));
+          c += glint * 0.48 * uSea;
+          c = mix(c, vec3(0.9, 1.0, 0.97), surf * (0.3 + w * 0.2) * uSea.g);
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -126,6 +133,7 @@ function Sea({ sky }) {
     return m;
   }, []);
   useEffect(() => () => mat.dispose(), [mat]);
+  mat.uniforms.uHalf.value = half;
   mat.uniforms.uSea.value.set(sky.sea);
   mat.uniforms.uFar.value.set(sky.low);
   useFrame(({ clock }) => {
@@ -310,7 +318,7 @@ export default function Surroundings({ g, half }) {
   const far = half + 17;
   return (
     <NoRay>
-      <Sea sky={sky} />
+      <Sea sky={sky} half={half} />
       <Island half={half} />
       <Tufts half={half} plot={g / 2} />
       <Islet position={[-far * 0.8, -0.95, -far * 0.75]} scale={1.5} />

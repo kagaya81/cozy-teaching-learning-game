@@ -67,9 +67,26 @@ function makeWallTexture(id, p, s, repeatX) {
           }
         }
       } else {
-        ctx.fillStyle = 'rgba(0,0,0,0.07)';
-        ctx.fillRect(0, h - 40, w, 40);
+        // Painted beadboard with a thin rail below the windows.
+        ctx.fillStyle = '#B6C5AB';
+        ctx.fillRect(0, 219, w, h - 219);
+        for (let x = 0; x < w; x += 32) {
+          ctx.fillStyle = '#809880';
+          ctx.fillRect(x, 219, 2, 114);
+          ctx.fillStyle = '#D8E1C8';
+          ctx.fillRect(x + 2, 219, 2, 114);
+        }
+        ctx.fillStyle = '#70816D';
+        ctx.fillRect(0, 215, w, 7);
+        ctx.fillStyle = '#F6E3BA';
+        ctx.fillRect(0, 211, w, 7);
       }
+      const shade = ctx.createLinearGradient(0, 0, 0, h);
+      shade.addColorStop(0, '#75442022');
+      shade.addColorStop(0.35, '#FFF2CC12');
+      shade.addColorStop(1, '#5F39253D');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
       // baseboard
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.fillRect(0, h - 14, w, 14);
@@ -108,7 +125,19 @@ function makeFloorTexture(id, base, line) {
       ctx.lineTo(w / 2, h);
       ctx.stroke();
     } else {
-      // wood planks
+      // Soft grain running along the boards.
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 24; i++) {
+        const x = seeded(i) * 100;
+        const y = seeded(i + 24) * h;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x + 15, y - 4, x + 27, y + 4, x + 56, y);
+        ctx.stroke();
+      }
+      ctx.restore();
       for (let y = 0; y < h; y += 43) {
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -143,41 +172,91 @@ function makeFloorSheet(id, base, line, g) {
 }
 
 function makeGrassSheet(g) {
-  return canvasTex(512, 512, (ctx) => {
-    ctx.fillStyle = '#98D07C';
-    ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = 'rgba(70,140,60,0.13)';
-    ctx.fillRect(256, 0, 256, 256);
-    ctx.fillRect(0, 256, 256, 256);
-    for (let i = 0; i < 420; i++) {
-      const x = seeded(i) * 512;
-      const y = seeded(i + 700) * 512;
-      ctx.strokeStyle = i % 2 ? 'rgba(72,146,66,0.4)' : 'rgba(214,244,170,0.45)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (seeded(i + 9) - 0.5) * 8, y - 7 - seeded(i + 5) * 7);
-      ctx.stroke();
+  // Paint the entire plot once. The placement grid is drawn separately in Decorate.
+  return canvasTex(1024, 1024, (ctx, w) => {
+    ctx.fillStyle = '#94CA75';
+    ctx.fillRect(0, 0, w, w);
+    for (let i = 0; i < 90; i++) {
+      const x = seeded(i) * w;
+      const y = seeded(i + 100) * w;
+      const wash = ctx.createRadialGradient(x, y, 0, x, y, 65 + seeded(i + 200) * 150);
+      wash.addColorStop(0, i % 2 ? '#387F5936' : '#EBEF7944');
+      wash.addColorStop(1, i % 2 ? '#387F5900' : '#EBEF7900');
+      ctx.fillStyle = wash;
+      ctx.fillRect(x - 220, y - 220, 440, 440);
     }
-  }, [g / 2, g / 2]);
+    ctx.scale(w / g, w / g);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 0.018;
+    for (let i = 0; i < g * g * 6; i++) {
+      const x = seeded(400 + i) * g;
+      const y = seeded(4000 + i) * g;
+      ctx.strokeStyle = i % 2 ? '#53895277' : '#E3F594AA';
+      ctx.beginPath();
+      ctx.moveTo(x - 0.04, y - 0.05);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + 0.035, y - 0.075);
+      ctx.stroke();
+      if (i % 15 === 0) {
+        ctx.fillStyle = i % 2 ? '#FFF4BE' : '#FFDC68';
+        for (const dx of [-0.06, 0.015, 0.07]) {
+          ctx.beginPath();
+          ctx.arc(x + dx, y - 0.11 + dx * dx * 12, 0.027, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Environment parts                                                          */
-/* -------------------------------------------------------------------------- */
+function windowView(sky, mirrored) {
+  return canvasTex(256, 256, (ctx) => {
+    if (mirrored) {
+      ctx.translate(256, 0);
+      ctx.scale(-1, 1);
+    }
+    const grad = ctx.createLinearGradient(0, 0, 0, 214);
+    grad.addColorStop(0, sky.top);
+    grad.addColorStop(1, sky.low);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#FFF6C8';
+    if (sky.night > 0.45) {
+      for (let i = 0; i < 24; i++) ctx.fillRect(seeded(i) * 256, seeded(i + 24) * 145, 3, 3);
+    } else {
+      for (const [x, y, r] of [[40, 98, 20], [72, 90, 34], [101, 98, 19]]) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.65, 0, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = sky.sea;
+    ctx.fillRect(0, 165, 256, 91);
+    ctx.fillStyle = sky.night > 0.45 ? '#182B4D' : '#57977D';
+    ctx.beginPath();
+    ctx.moveTo(0, 130);
+    ctx.quadraticCurveTo(80, 124, 152, 178);
+    ctx.lineTo(0, 178);
+    ctx.fill();
+    ctx.fillStyle = '#fff8';
+    for (let i = 0; i < 15; i++) ctx.fillRect(seeded(i) * 256, 183 + seeded(i + 15) * 68, 23, 2);
+  });
+}
 
-function Window({ position, rotation = [0, 0, 0], w = 1.0, h = 0.95 }) {
+function Window({ position, sun = false, rotation = [0, 0, 0], w = 1.0, h = 0.95 }) {
   const sky = useSky();
+  const view = useMemo(() => windowView(sky, !sun), [sky, sun]);
+  useEffect(() => () => view.dispose(), [view]);
   return (
     <NoRay position={position} rotation={rotation}>
       <mesh>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial color={sky.top} />
+        <meshBasicMaterial map={view} />
       </mesh>
-      <mesh position={[0.18, 0.18, 0.003]}>
+      {sun && <mesh position={[0.18, 0.18, 0.003]}>
         <circleGeometry args={[0.1, 10]} />
         <meshBasicMaterial color={sky.night > 0.5 ? "#F4F1FF" : "#FFF7D6"} />
-      </mesh>
+      </mesh>}
       {[
         [0, h / 2 + 0.05, 0.03, w + 0.2, 0.1],
         [0, -h / 2 - 0.05, 0.03, w + 0.2, 0.1],
@@ -246,9 +325,12 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
   const floorId = plot.equippedIndoor?.flooring || 'floor_honey_oak';
 
   const wallTexBack = useMemo(() => makeWallTexture(wallId, wp.primary, wp.secondary, g), [wallId, wp.primary, wp.secondary, g]);
-  const wallTexLeft = useMemo(() => makeWallTexture(wallId, wp.primary, wp.secondary, g), [wallId, wp.primary, wp.secondary, g]);
+
   const floor = useMemo(() => makeFloorSheet(floorId, fl.primary, fl.secondary, g), [floorId, fl.primary, fl.secondary, g]);
   const { night } = useSky();
+
+  useEffect(() => () => wallTexBack.dispose(), [wallTexBack]);
+  useEffect(() => () => floor.dispose(), [floor]);
 
   const winX = [1, 3, 5, 7].filter((i) => i < g - 0.5 && i !== 0).slice(0, g >= 8 ? 3 : 2);
   const matRef = useRef();
@@ -258,6 +340,8 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
 
   return (
     <group>
+      <Box p={[0, -0.36, 0]} s={[g + 0.54, 0.09, g + 0.54]} c="#BF8354" />
+      <Box p={[0, -0.92, 0]} s={[g + 0.54, 0.14, g + 0.54]} c="#593822" />
       {/* wooden base block (diorama "log") */}
       <Box p={[0, -0.55, 0]} s={[g + 0.5, 0.9, g + 0.5]} c="#7C5032" />
       <Box p={[0, -0.12, 0]} s={[g + 0.12, 0.05, g + 0.12]} c="#5A3A22" shadow={false} />
@@ -269,7 +353,7 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
       </mesh>
       <mesh position={[-half - 0.12, WALL_H / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.25, WALL_H, g + 0.5]} />
-        <meshStandardMaterial map={wallTexLeft} roughness={0.9} flatShading />
+        <meshStandardMaterial map={wallTexBack} roughness={0.9} flatShading />
       </mesh>
       {/* Wall top caps */}
       <Box p={[0, WALL_H + 0.04, -half - 0.12]} s={[g + 0.6, 0.09, 0.33]} c="#8C5E3C" />
@@ -278,7 +362,7 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
       <FairyLights g={g} />
       {/* Windows */}
       {winX.map((i) => (
-        <Window key={`b${i}`} position={[i + 0.5 - half, 1.6, -half + 0.01]} />
+        <Window sun={i === winX[0]} key={`b${i}`} position={[i + 0.5 - half, 1.6, -half + 0.01]} />
       ))}
       {(g >= 8 ? [2.5, 5.5] : [3.5]).map((z) => (
         <Window key={`l${z}`} position={[-half + 0.01, 1.6, z - half]} rotation={[0, Math.PI / 2, 0]} />
@@ -295,7 +379,7 @@ const IndoorRoom = React.memo(function IndoorRoom({ g, plot, doorTile }) {
         <Box p={[-half + 0.03, 0.07, 0]} s={[0.06, 0.14, g]} c="#FFF6E8" />
       </NoRay>
       {/* Warm room light that comes up in the evening */}
-      <pointLight position={[0, 2.6, 0]} intensity={3 + night * 17} distance={g * 2} color="#FFC98A" />
+      <pointLight position={[0, 2.6, 0]} intensity={2 + night * 9} distance={g * 2} color="#FFDBAB" />
 
       {/* Glowing garden exit mat */}
       <NoRay position={[doorTile.x + 0.5 - half, 0.02, doorTile.y + 0.5 - half]}>
@@ -469,7 +553,7 @@ export const CottageExterior = React.memo(function CottageExterior({ g, footprin
           {doorId === 'door_oak' && <Box p={[0, 0.62, 0.09]} s={[0.5, 0.5, 0.02]} c="#74482A" />}
           <Ball p={[0.28, 0.5, 0.1]} r={0.045} c={door.secondary} />
           <Box p={[0, 0.04, 0.35]} s={[1.3, 0.08, 0.6]} c="#B7ADA0" />
-          <pointLight position={[0, 1.3, 0.8]} intensity={0.4 + night * 5} distance={3.5 + night * 3} color="#FFCB85" />
+          <pointLight position={[0, 1.1, 1.18]} intensity={0.25 + night * 1.8} distance={3.5 + night * 3} color="#FFCB85" />
         </group>
         {/* Windows */}
         {[-1.3, 1.3].map((x) => (
@@ -537,27 +621,27 @@ function ChimneySmoke({ position }) {
 }
 
 const DROPS = Array.from({ length: 14 }, (_, i) => i);
-/* Water drops, plus a ring of petals when a plant reaches full bloom. */
-function PlantFx({ position, bloomed }) {
+/* A ring of petals after the pour reaches the plant. */
+function Bloom() {
   const ref = useRef();
   const t = useRef(0);
   useFrame((_, dt) => {
-    t.current += dt;
+    if (t.current > 1.9) return;
+    t.current += Math.min(dt, 0.1);
     ref.current?.children.forEach((m, i) => {
       const a = (i / DROPS.length) * Math.PI * 2;
-      const k = Math.min(1, Math.max(0, t.current * 1.5 - (i % 5) * 0.08));
-      if (bloomed) m.position.set(Math.cos(a) * k * 0.9, 0.7 + Math.sin(k * Math.PI) * 1.1, Math.sin(a) * k * 0.9);
-      else m.position.set(Math.cos(a) * 0.3 * (i % 3) * 0.5, 1.7 - k * 1.6, Math.sin(a) * 0.3 * (i % 3) * 0.5);
-      m.scale.setScalar(k <= 0 || k >= 1 ? 0.001 : 1);
+      const k = (t.current - 0.84) * 1.5 - (i % 5) * 0.08;
+      m.visible = k > 0 && k < 1;
+      if (m.visible) m.position.set(Math.cos(a) * k * 0.9, 0.7 + Math.sin(k * Math.PI) * 1.1, Math.sin(a) * k * 0.9);
     });
   });
   return (
-    <NoRay position={position}>
+    <NoRay>
       <group ref={ref}>
         {DROPS.map((i) => (
           <mesh key={i}>
-            <sphereGeometry args={[bloomed ? 0.07 : 0.05, 8, 6]} />
-            <meshBasicMaterial color={bloomed ? ['#F9A8C9', '#FFD166', '#FFFFFF'][i % 3] : '#5BB8F0'} />
+            <sphereGeometry args={[0.07, 8, 6]} />
+            <meshBasicMaterial color={['#F9A8C9', '#FFD166', '#FFFFFF'][i % 3]} />
           </mesh>
         ))}
       </group>
@@ -638,6 +722,18 @@ const GardenGround = React.memo(function GardenGround({ g, ecoPatio }) {
   const grass = useMemo(() => makeGrassSheet(g), [g]);
   useEffect(() => () => grass.dispose(), [grass]);
 
+  const { night } = useSky();
+  // Shared falloff texture avoids four extra real-time lights on phones.
+  const glow = useMemo(() => canvasTex(128, 128, (ctx) => {
+    const falloff = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    falloff.addColorStop(0, '#fff');
+    falloff.addColorStop(0.45, '#ffffff55');
+    falloff.addColorStop(1, '#ffffff00');
+    ctx.fillStyle = falloff;
+    ctx.fillRect(0, 0, 128, 128);
+  }), []);
+  useEffect(() => () => glow.dispose(), [glow]);
+
   const treeSpots = [
     [-half - 1.3, -half - 1.1, 0, 1.15],
     [half + 1.4, -half - 1.2, 1, 1.25],
@@ -656,6 +752,24 @@ const GardenGround = React.memo(function GardenGround({ g, ecoPatio }) {
           <boxGeometry args={[g, 0.1, g]} />
           <meshStandardMaterial map={grass} roughness={1} />
         </mesh>
+      </NoRay>
+      <NoRay>
+        {[-1, 1].flatMap((side) => [-0.36, 0.28].map((offset) => (
+          <group key={side + '/' + offset} position={[side * (half + 0.06), 0, g * offset]}>
+            <Box p={[0, 0.41, 0]} s={[0.15, 0.82, 0.15]} c="#89553B" />
+            <Cyl p={[0, 0.81, 0]} rt={0.18} rb={0.115} h={0.095} c="#364E4F" />
+            <Cyl p={[0, 1, 0]} rt={0.15} rb={0.12} h={0.29} seg={6} c="#FFE3A4" emissive={night > 0.2 ? '#FFB448' : undefined} />
+            <Cone p={[0, 1.23, 0]} r={0.24} h={0.21} seg={6} c="#375454" />
+            <Ball p={[0, 1.35, 0]} r={0.045} c="#F6B749" />
+            <sprite position={[0, 1, 0]} scale={[1.55, 1.55, 1]}>
+              <spriteMaterial map={glow} opacity={night * 0.58} color="#FFB244" depthWrite={false} blending={THREE.AdditiveBlending} />
+            </sprite>
+            <mesh position={[0, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[4.6, 4.6]} />
+              <meshBasicMaterial map={glow} transparent opacity={night * 0.42} color="#FFBE61" depthWrite={false} blending={THREE.AdditiveBlending} />
+            </mesh>
+          </group>
+        )))}
       </NoRay>
       {/* Trees */}
       {treeSpots.map(([x, z, kind, sc], i) => (
@@ -885,6 +999,7 @@ function Scene(props) {
   const [hoverItem, setHoverItem] = useState(null);
   useCursor(Boolean(hoverTile) || Boolean(hoverItem));
 
+  const initialFx = useRef(plantFx);
   const today = getLocalDateKey();
   const sky = useSky();
   const showGhost = canDecorate && ghostItem && hoverTile;
@@ -892,9 +1007,10 @@ function Scene(props) {
 
   return (
     <>
-      <Backdrop top={zone === 'indoor' ? sky.room : sky.top} low={zone === 'indoor' ? sky.room : sky.low} />
+      <Backdrop top={zone === 'indoor' ? sky.room : sky.top} low={zone === 'indoor' ? (sky.night > 0.5 ? '#766583' : '#EAB78B') : sky.low} />
       <hemisphereLight args={[sky.hemi, zone === 'indoor' ? '#D9B48C' : '#A8D49A', sky.hemiI * (zone === 'indoor' ? 1.35 : 1)]} />
-      <ambientLight intensity={0.35} color={sky.hemi} />
+      <ambientLight intensity={0.32 + sky.night * 0.11} color="#FFF0DC" />
+      <directionalLight position={[-4, 3, 6]} intensity={0.12 + sky.night * 0.64} color="#FFE4DC" />
       <directionalLight
         position={[g * 0.7, g * 1.3 + 4, g * 0.6]}
         intensity={sky.sunI * (zone === 'indoor' ? 0.9 : 1)}
@@ -986,7 +1102,7 @@ function Scene(props) {
               <ItemModel itemId={p.itemId} variantIndex={p.variantIndex} growth={plant ? growth : undefined} />
             </group>
             {thirsty && !canDecorate && <ThirstyDrop y={(PLANT_TOP[p.itemId] || 1) * (0.42 + 0.19 * growth) + 0.3} />}
-            {plantFx?.instanceId === p.instanceId && <PlantFx key={plantFx.id} position={[0, 0, 0]} bloomed={plantFx.bloomed} />}
+            {plantFx?.bloomed && plantFx !== initialFx.current && plantFx.instanceId === p.instanceId && <Bloom key={plantFx.id} />}
             {(isSelected || isMoving) && (
               <NoRay>
                 <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>

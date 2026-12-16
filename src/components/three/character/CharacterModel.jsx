@@ -13,7 +13,7 @@ const find = (list, id) => list.find((o) => o.id === id) || list[0];
 */
 const NO_RIG = {};
 
-function CharacterModel({ avatar, rig = NO_RIG }) {
+function CharacterModel({ avatar, rig = NO_RIG, handProp }) {
   const look = avatar?.appearance || {};
   const worn = avatar?.equipped || {};
   const variant = (id) => getItemVariant(id, avatar?.equippedVariants?.[id] ?? 0);
@@ -43,8 +43,8 @@ function CharacterModel({ avatar, rig = NO_RIG }) {
       {[-1, 1].map((s) => (
         <group key={s} ref={s < 0 ? rig.armL : rig.armR} position={[s * 0.112, 0.655, 0]}>
           <group scale={[s, 1, 1]}>
-            <Arm spec={top} skin={skin.hex} pose={s > 0 && worn.handheld ? 'hold' : 'rest'}>
-              {s > 0 && worn.handheld && <Handheld id={worn.handheld} v={variant(worn.handheld)} />}
+            <Arm spec={top} skin={skin.hex} pose={s > 0 && (handProp || worn.handheld) ? 'hold' : 'rest'}>
+              {s > 0 && (handProp || (worn.handheld && <Handheld id={worn.handheld} v={variant(worn.handheld)} />))}
             </Arm>
           </group>
         </group>
